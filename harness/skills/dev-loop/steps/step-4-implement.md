@@ -69,8 +69,11 @@ assertion to make a check pass.
 
 After implementing + verifying, apply the round-N append + status
 flip via update_status.py per R3.1, then git add <explicit paths
-you touched> && git commit (message explains WHY). No push —
-this repo has no remote (hard_constraints block D).
+you touched — include the CLI-regenerated summary.yaml on both
+sides and any changed dev_plan category.yaml: WHY(F5), the CLI
+refreshes them on every mutation> && git commit (message
+explains WHY). No push — this repo has no remote
+(hard_constraints block D).
 ```
 
 After every task subagent returns:

@@ -140,7 +140,7 @@ The `reassign_recommendation_count = N` line MUST appear on its own line, plain 
 
 # Final git commit (AFTER updates + optional unblock, BEFORE the Final Report)
 
-1. `git status --short` — dirty set must be EXACTLY: your task's self-review YAML (+ optional dev-plan YAML) + the source/test/doc files your round bodies list. Anything else → STOP and report.
+1. `git status --short` — dirty set must be EXACTLY: your task's self-review YAML (+ optional dev-plan YAML) + the CLI-regenerated aggregates your updates dirtied (`dev_self_review/summary.yaml`, `dev_plan/summary.yaml`, any `dev_plan/<category>/category.yaml` whose `summary:` block changed — WHY(F5): every mutating CLI refreshes both summary trees, so these diffs are yours to commit) + the source/test/doc files your round bodies list. Anything else → STOP and report.
 2. `git add <explicit paths>` — NEVER `git add -A` / `commit -a`.
 3. `git commit -m "<feature-id>: <category>/<task_id> — review-fix: N findings closed[, dev-plan unblocked]"` — body explains WHY.
 4. NO push / remote / branch / rebase / reset / force-push / hook-skip. Capture SHA; re-run `git status --short`.

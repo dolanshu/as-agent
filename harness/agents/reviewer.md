@@ -224,7 +224,7 @@ Zero recommendations → the literal `append_recommendation: []` (still fenced).
 
 # Final git commit (AFTER filings + flips, BEFORE the Final Report)
 
-Scope: ONLY your CLI-produced artefact writes (`dev_self_review/<category>/task_T<NN>.yaml`, optional `dev_plan/<category>/task_T<NN>.yaml` flips/rewrites). Source prefixes are read-only — any source diff in `git status --short` is a bug: STOP and report.
+Scope: ONLY your CLI-produced artefact writes (`dev_self_review/<category>/task_T<NN>.yaml`, optional `dev_plan/<category>/task_T<NN>.yaml` flips/rewrites) PLUS the CLI-regenerated aggregates those mutations dirtied (`dev_self_review/summary.yaml`, `dev_plan/summary.yaml`, any `dev_plan/<category>/category.yaml` whose `summary:` block changed — WHY(F5): every mutating CLI refreshes both summary trees; leaving them uncommitted leaves a permanently dirty tree). Source prefixes are read-only — any source diff in `git status --short` is a bug: STOP and report.
 
 1. `git status --short`; empty → "nothing to commit".
 2. Confirm the dirty set is EXACTLY your writes; anything else → STOP and report.

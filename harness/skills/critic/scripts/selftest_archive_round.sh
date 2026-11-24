@@ -66,7 +66,10 @@ assert_grep "meta ide_model unpinned" "^ide_model: unpinned$" "$M"
 assert_grep "meta date today" "^date: '$(date +%F)'$" "$M"
 assert_grep "meta source_paths dev_plan" "execution/FEAT-900/dev_plan" "$M"
 SHA="$(git rev-parse --short HEAD)"
-assert_grep "meta harness_commit == git HEAD" "^harness_commit: $SHA$" "$M"
+# WHY: PyYAML quotes all-digit short SHAs (e.g. '0412720') to keep them
+# strings; accept both quoted and bare forms so the check never depends
+# on the accidental shape of the current HEAD.
+assert_grep "meta harness_commit == git HEAD" "^harness_commit: '\?$SHA'\?$" "$M"
 assert_grep "meta file_counts" "^file_counts:$" "$M"
 
 echo "== 3. auto-increment -> round002 =="

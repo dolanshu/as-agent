@@ -86,7 +86,9 @@ After every finding is closed, if the dev-plan task is currently
 the dev-plan task back to `status: done` via update_status.py
 (--type dev-plan).
 
-Then git add <explicit paths you touched> && git commit (message
+Then git add <explicit paths you touched — include the
+CLI-regenerated summary.yaml on both sides and any changed
+dev_plan category.yaml: WHY(F5)> && git commit (message
 explains WHY). No push — no remote (hard_constraints block D).
 ```
 
