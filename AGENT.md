@@ -17,6 +17,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 > Rules of engagement between humans and AI agents.
 > Read this file before writing any code. If any rule here conflicts with a request, this file prevails, and raise the conflict with the maintainer.
 
+> **2026-11-24 建仓注记（as-agent-loop 独立实验仓，保史追加）**：本仓是 `3rdparty-as` R2612 @ `e254292` 的文件快照独立仓（来源见 README「项目来源」节与 `docs/handoff/2026-11-24-as-agent-loop-bootstrap-plan.md`）。工程纪律（§9 门禁四步、文档链、§5 编码约定、证据纪律、保史 append-only、状态回写须维护者授权）原样继承；**git 操作限制解除**，以 §10.5 新仓 git 纪律为准，旧 git 红线条款（§10.1/§10.3 示例、§10.4  closing 第 4 步、§11 逐次批准条款）就地标注失效、原文保留备查。旧 `.trae/`、`.codebuddy/` 资产已归档至 `harness/legacy/`。
+
 ## Agent skills
 
 ### Issue tracker
@@ -222,9 +224,11 @@ Nothing may be committed while the local gate is red. **The local gate's conclus
 > `Subagent "general-purpose" not found`; **do not fall back to the main agent writing files itself** — use its own team mode (pass `name`) instead.
 > Conversely, in Trae the `Agent` tool + `subagent_type` is correct; do not copy CodeBuddy's approach.
 
+> **2026-11-24 追加（派发对照表补充说明）**：本项目 harness 位于 `harness/`，loop 编排见 `harness/skills/dev-loop`（Phase 2 落地）；上表为原仓 Trae/CodeBuddy 对照，沿用并待 Phase 1 实测补 Qoder 适配（`harness/agents/`）。旧 `.trae/skills/`、`.codebuddy/` 资产已归档至 `harness/legacy/`，不再作为派发入口。git 相关硬约束以 §10.5 为准。
+
 Dispatching a writing subagent:
 
-1. The `prompt` must be self-contained: goal, boundaries, verification commands, report format, and all hard constraints (e.g., "do not run git commit", "only this one file may be changed"). CodeBuddy additionally needs `name` and `mode = "acceptEdits"` (passing `name` auto-enables team mode and creates the team; no separate `team_create` needed).
+1. The `prompt` must be self-contained: goal, boundaries, verification commands, report format, and all hard constraints (e.g., ~~"do not run git commit"~~（2026-11-24 失效：本仓 git 纪律见 §10.5，改为「每独立任务自动 commit、message 说明 WHY」）, "only this one file may be changed"). CodeBuddy additionally needs `name` and `mode = "acceptEdits"` (passing `name` auto-enables team mode and creates the team; no separate `team_create` needed).
 2. After the subagent reports completion, the main agent uses `git status` / `git diff` to verify the actual changes against its self-report.
 3. After confirming, close that writer, **then** start the next one.
 
@@ -238,14 +242,14 @@ Dispatching a writing subagent:
 
 - **When context nears its limit, notify the maintainer immediately**; do not work silently until auto-compaction happens. Notification content: (1) a disk-state inventory of what has landed (verified with `git status`); (2) handoff decision suggestion (new conversation / catch up on disk first / stay in this conversation).
 - **Any decision that "exists only in the conversation and cannot be recovered if lost" must be written to disk before opening a new conversation.** Write destinations: adjudications go to ADR / gap review, status to `docs/plan.md`, research conclusions to a dedicated `docs/` doc.
-- Specific flow in the project skill `.trae/skills/context-handoff/`.
+- Specific flow in the project skill `.trae/skills/context-handoff/`（2026-11-24 注记：该 skill 已随归档移至 `harness/legacy/trae/skills/context-handoff/`，保史备查；新编排入口见 `harness/skills/dev-loop`，Phase 2 落地）.
 
 ### 10.3 Task dispatch and synchronization
 
 - Subagents are stateless: each call returns only the final result, intermediate steps invisible. The spawn prompt must be self-contained — goal, boundaries, verification commands, report format all written in.
-- **All hard constraints must be in the spawn prompt** (e.g., "do not run git commit", "only this one file may be changed"), not relied upon in follow-up messages.
+- **All hard constraints must be in the spawn prompt** (e.g., ~~"do not run git commit"~~（2026-11-24 失效，见 §10.5）, "only this one file may be changed"), not relied upon in follow-up messages.
 - When you need to ask or append instructions: if the subagent is still running use `SendMessage` (CodeBuddy) or an equivalent append mechanism; if completed, use the `resume` parameter (Trae) to continue its context. Do not spawn a new subagent just to ask a follow-up.
-- A subagent must stop and report before making an expensive modification (adding a dependency, changing a schema, deleting code, committing).
+- A subagent must stop and report before making an expensive modification (adding a dependency, changing a schema, deleting code, ~~committing~~（2026-11-24 注记：本仓常规任务 commit 已按 §10.5 放开，不再属于须停下报批的昂贵修改；其余项保留）).
 
 ### 10.4 Handover protocol
 
@@ -263,11 +267,21 @@ The **opening ceremony** of each milestone conversation:
 1. Run the DoD, write results to `docs/acceptance/report.md`
 2. Update `docs/plan.md` status and the next-milestone entry
 3. Update `CHANGELOG.md` and `VERSION`
-4. Do not write a tag: the tag is the maintainer's step
+4. ~~Do not write a tag: the tag is the maintainer's step~~（2026-11-24 失效：本仓可按 feature/round 打 tag，见 §10.5；基线 tag `base-r2612-e254292` 已随首 commit 打出）
+
+### 10.5 新仓 git 纪律（2026-11-24 追加，替代旧 git 红线）
+
+本仓为独立实验仓，git 操作限制全面解除（源仓 3rdparty-as 仍只读、零改动）：
+
+- **每完成一个独立子任务即自动 commit**，message 解释每处有意义编辑的 WHY（继承 ntas-ml agent-loop 的 git 自动化纪律）；不再需要逐次批准。
+- **可按 feature/round 建分支、打 tag**；不设 remote、不 push（push 仅在维护者自行配置远端后启用）。
+- **保留的唯一 git 相关工程约束**：不 force-push 共享分支；不跳过 hook（`--no-verify` 及等价手段仍禁止，与 §11 一致）。
+- **工程治理闸门不变（非 git 限制）**：状态词/验收矩阵/VERSION 回写仍须维护者授权；Summary 步产出「待回写清单」交维护者。§9 门禁四步定义不得改动，门禁红时不得宣称绿。
+- 单写者纪律保留：同一工作树同时只有一个 writing subagent（防同树写冲突的工程约束，与 git 限制无关）；只读 review 可并行。
 
 ## 11. Git rules
 
-- **Nothing may enter `main` / `master` without per-instance, explicit approval.**
+- ~~**Nothing may enter `main` / `master` without per-instance, explicit approval.**~~（2026-11-24 失效：本仓按 §10.5 每独立任务自动 commit 到当前分支，无需逐次批准；原文保留备查。）
 - **Conventional Commits**, in English, one logical change per commit: `feat` · `fix` · `docs` · `refactor` · `test` · `chore` · `build`.
 - **Do not skip hooks.** `--no-verify` and its equivalents are forbidden. If a hook blocks a commit, fix the cause.
 
