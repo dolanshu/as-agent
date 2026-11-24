@@ -189,7 +189,7 @@ def _build_parser():
         required=False,
         metavar="PATH",
         help=(
-            "Filesystem path to the test-case repo. Required iff "
+            "Filesystem path to the repo whose test file just PASSed. Required iff "
             "--update-data carries `passed_commit`."
         ),
     )
@@ -217,7 +217,7 @@ def _update_plan_task(node, payload, type_, *, passed_commit_repo):
         if not passed_commit_repo:
             raise ValueError(
                 "passed_commit in --update-data requires --passed-commit-repo "
-                "to point at the test-case repo."
+                "to point at the repo whose test file just PASSed."
             )
         pc_outcome = apply_passed_commit(
             node,
