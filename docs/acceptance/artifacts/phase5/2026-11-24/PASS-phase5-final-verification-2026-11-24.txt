@@ -1,0 +1,76 @@
+Phase 5（Task #7）终验 — harness 缺陷修订 + RUNBOOK/DATA_CONTRACT 固化 gate PASS 证据
+====================================================================================
+
+日期: 2026-11-24
+环境: dev-win03ib7niepf0（tools/env-probe.sh --markdown 实测具名，注册表 docs/environments.md；
+      hostname WIN-03IB7NIEPF0，Ubuntu 22.04.5 LTS x86_64，docker 29.2.1，uv 0.12.15，
+      Python 3.10.12，helm v3.16.4 / kubectl / kind v0.24.0 / promtool 2.55.1 在位，
+      GNU Make 4.3，git 2.34.1；实测时间 2026-11-24T15:31:30Z）
+分支: main（证据落盘时 HEAD 78d61a14d3ec4b5ddddb4cbe5cb5a696d49c24eb）
+执行者: Phase 5 / 任务板 Task #7（harness 缺陷修订 F1–F5/F9/F11/F13 + RUNBOOK +
+        DATA_CONTRACT + next-batches 建议清单 + 终验）
+
+结论（三元组）
+--------------
+(已验证（unit/contract gate 全绿，harness 三自测全绿）,
+ docs/acceptance/artifacts/phase5/2026-11-24/PASS-phase5-final-verification-2026-11-24.txt,
+ 2026-11-24)
+
+本证据只覆盖实际运行的 make gate / make gate-strict（unit/contract 守护测试）与
+harness 三自测，不声称 integration/e2e。Phase 5 无产品代码变更（改动全部在
+harness/ 与 docs/），gate 的意义是确认这些变更未破坏任何守护测试。
+
+预测 tally（按 build-verify SKILL Evidence protocol 第 5 条 / F13 规程，先落盘再跑 gate）
+----------------------------------------------------------------------------------------
+基线：main 谱系最近 PASS gate 证据
+docs/acceptance/artifacts/feat-001/2026-11-24/PASS-feat-001-pilot-a-gate-2026-11-24.txt
+守护复跑实测 1430 passed / 1 skipped / 271 deselected。
+自该证据落盘以来 main 无其他 docs/acceptance/artifacts/ 新增（git log
+93aa5ec..78d61a1 -- docs/acceptance/artifacts/ 为空）。本证据文件为唯一新增
+（+1 文件 × 2 个按证据文件参数化的守护用例）→
+预测：1432 passed, 1 skipped, 271 deselected, 0 failed。
+skipped 1 = src/platform/tests/test_s10_non_2xx_branch_contract.py:261
+（408 子案无上游终响 captured — 既有 honest-gap，非本轮引入）。
+harness 修订（F1–F5/F9/F11/F13）不触碰 tests/ 与 src/，不预期用例数变化；
+三自测（selftest.sh / selftest_archive_round.sh / hard_rule_dryrun.py）不在
+make gate 收集范围内，单独执行记录于下。
+
+实测结果
+--------
+
+[a] main make gate（2026-11-24T15:31:46Z 起，从仓根，本证据文件已在盘上）
+    1432 passed, 1 skipped, 271 deselected, 11 warnings in 11.28s
+    与预测完全一致（1430 基线 + 2×1 新证据文件），0 failed，无断言翻转。
+    skipped 1 同上（S10 408 子案既有 honest-gap）。
+    相对任务书预期 1430/1 的 +2 漂移即本证据文件自身的参数化守护用例（F13 机理），
+    非 harness 修复引入用例变化。
+
+[a] main make gate-strict（2026-11-24T15:32:05Z 起）
+    gate 全部步骤 + check_adr_annotations: clean，EXIT=0。
+
+[c] harness 三自测（2026-11-24T15:32:23Z 起，main@78d61a1 + 本证据文件）
+    bash harness/common/script/selftest.sh                       → 85 passed, 0 failed
+    bash harness/skills/critic/scripts/selftest_archive_round.sh → 34 passed, 0 failed
+    uv run --with pyyaml python harness/skills/dev-loop/scripts/hard_rule_dryrun.py
+                                                                 → 48 passed, 0 failed
+
+[d] 证据纪律核验（两试点 artifacts，EVIDENCE_NAME 正则 + FAIL 非空）
+    main  feat-001/2026-11-24/PASS-feat-001-pilot-a-gate-2026-11-24.txt  合规，3068B
+    main  phase5/2026-11-24/PASS-phase5-final-verification-2026-11-24.txt 合规（本文件）
+    feature 分支 feat-002/2026-11-24/（git ls-tree -r -l 实测，8 个 .txt）：
+      FAIL-m2-native-2026-11-24.txt              合规，2688B（非空，诚实 FAIL 在案）
+      PASS-alert-check / PASS-chart-check / PASS-gate / PASS-gate-closeout /
+      PASS-gate-strict / PASS-requirements-registry / PASS-test-e2e（均 -2026-11-24.txt）
+                                                 全部合规
+    目录内 README.md 为索引文件，不在 *.txt 证据正则管辖范围（守护测试只扫 .txt）。
+    另：make gate 内 tests/test_evidence_discipline.py 全部用例绿（含两分支参数化守护）。
+
+[e] 原仓核验（只读零改动）
+    git -C /home/shudong/project/3rdparty-as status --short → 空（干净），
+      branch = R2612，HEAD e254292。
+    /home/shudong/project/ntas-ml 非 git 仓，改用 mtime 核验：
+      find -newermt "2026-11-24 00:00" -type f → 0 个文件；
+      仓内最新 mtime 2026-11-23 07:27（早于本任务开工），本任务零写入。
+
+[b] feature 分支 gate（切分支实测，结果见下节追加）
+    （待追加）
