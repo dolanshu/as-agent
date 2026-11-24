@@ -1,0 +1,14 @@
+task_id: T02
+findings:
+- finding_requirement: |-
+    [severity: minor] — [P2] D3.6/D9（规格与磁盘格式不符，doc-only）。task_requirement §2
+    写登记行内容为"编号/标题/状态 draft/日期"，但 docs/architecture/adr/README.md
+    "## Register" 实际表头为 | ADR | Decision | §0 | Status |（符号锚点：README.md
+    Register 表头行；先例行 0031/0025），无日期列，且规格未说明 §0 列取值。
+    rubric 依据（self-review.schema.yaml）：minor = cosmetic/naming/comments；本 finding
+    纯文档格式 scope、无行为/契约/覆盖影响，按 hard_constraints 块 C doc-only 上限定 minor。
+    要求结果：规格行格式对齐实际 4 列；说明 draft ADR 尚未入 system-architecture §0 ledger
+    时 §0 格的取值先例（0031 行用 REQ 引用、0000 行用 —），由实现者按先例择一并记录。
+  what_is_done: ''
+  status: pending
+  done: false
