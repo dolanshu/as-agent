@@ -1,0 +1,39 @@
+task_id: T03
+findings:
+- finding_requirement: |-
+    [severity: minor] — [P2] D3.6/D7（条件性纪律未声明，doc-only）。task_requirement 未提及
+    harness/skills/build-verify/SKILL.md 步骤 4 的 batch-index 纪律（符号锚点：
+    build-verify/SKILL.md "Index honesty" 条与步骤 4 "Update the batch index ... where
+    required"；先例：docs/acceptance/artifacts/e18/ 无索引、m5/ 有 README.md）。
+    rubric 依据（self-review.schema.yaml）：minor = cosmetic/comments；纯文档清晰度
+    scope、无行为/覆盖影响（索引为条件性要求），按块 C doc-only 上限定 minor。
+    要求结果：规格补一行——feat-001 批次索引按 e18 先例可选；若写索引，每个
+    FAIL-/FAILCLOSED- 行必须在同行标 "Not pass evidence"（tests/test_evidence_discipline.py
+    index 守护条款）。
+  what_is_done: |-
+    --- round 1 (2026-11-24) ---
+    处置：update_requirement.py 重写 T03 task_requirement §2，新增 batch-index 纪律
+    段：索引按 e18 先例可选；若写索引，FAIL-/FAILCLOSED- 行同行标 "Not pass evidence"
+    （锚点：build-verify/SKILL.md 步骤 4 "Index honesty"；tests/test_evidence_discipline.py
+    index 守护条款）。复核：重读磁盘修订稿，条件性纪律已声明，原遗漏已消除。
+  status: done
+  done: true
+- finding_requirement: |-
+    [severity: minor] — [P2] D1（覆盖并集，跨任务 seam；affects T03 (host), T01）。
+    T03 task_requirement §2 的待回写清单枚举 features.md 状态词、requirements/README.md
+    索引、prd.md/m8-test-plan-matrix.md 登记、VERSION/CHANGELOG，但遗漏 REQ-NF-19 文档
+    自身的回写项（符号锚点：req-nf-19-zero-loss-rolling-upgrade.md 头部 "Carried ADR:
+    to be drafted (planned number ADR-0032)" 行与 Status 行——ADR-0032 draft 落盘后
+    "to be drafted" 表述过时，须由维护者回写指向 draft 文件；REQ 文档编辑不在本 loop
+    写权限内）。rubric 依据（self-review.schema.yaml）：minor = cosmetic/comments；
+    纯文档清单完整性 scope、无行为/契约影响，按 hard_constraints 块 C doc-only 上限定
+    minor。要求结果：T03 待回写清单增补 REQ-NF-19 头部 Carried ADR 行与 Status 行的
+    维护者回写项。与 per-task T03-F1（batch-index）不重复：不同缺陷、不同锚点。
+  what_is_done: |-
+    --- round 1 (2026-11-24) ---
+    处置：update_requirement.py 重写 T03 task_requirement §2 待回写清单（与 cl-t03-f1
+    同轮一次重写承载两处修订）。增补 REQ-NF-19 头部 Carried ADR 行与 Status 行的维护者
+    回写项（draft 落盘后 "to be drafted" 过时；REQ 文档编辑不在本 loop 写权限内）。
+    复核：重读磁盘修订稿，清单含该项，overall round-1 finding 所指覆盖并集缺口已消除。
+  status: done
+  done: true

@@ -1,0 +1,12 @@
+feature_id: FEAT-001
+round: 1
+requirement_version: docs/requirements/req-nf-19-zero-loss-rolling-upgrade.md
+harness_commit: 30c167f
+ide_model: unpinned
+date: '2026-11-24'
+source_paths:
+- execution/FEAT-001/dev_plan
+- execution/FEAT-001/dev_self_review
+file_counts:
+  dev_plan: 6
+  dev_self_review: 4

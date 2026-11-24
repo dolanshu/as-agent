@@ -1,0 +1,46 @@
+task_id: T01
+findings:
+- finding_requirement: |-
+    [severity: major] — [P1] D1.1/D3（需求覆盖落点缺失）。task_requirement §1 声明覆盖
+    REQ-NF-19 §Explicitly not selected / not claimed 末条（锚点：
+    docs/requirements/req-nf-19-zero-loss-rolling-upgrade.md §Explicitly not selected /
+    not claimed 末段：2026-10-12 证据为 UDP-only、kind 单节点、test CA、模拟 S-SBC；
+    TCP/TLS 失效模式不外推；真实运营商 S-SBC 亲和行为是外部未知，属 X1/D-1 类外部依赖），
+    但设计节 2.a–h 中无任何内容项要求 ADR 正文承载该证据边界与外部未知声明
+    （2.a 仅列损失机理事实，2.b 仅提 lab S-SBC 无亲和边界）。实现者须自行猜测落点。
+    rubric 依据（self-review.schema.yaml）：major = needs significant rework or missing
+    coverage；本 finding 有需求覆盖影响，不适用 doc-only≤minor 上限（hard_constraints 块 C）。
+    要求结果：在 task_requirement 设计节新增显式内容项（如 2.a 证据边界段或独立 2.i），
+    要求 ADR 正文记录 UDP-only/lab 拓扑证据边界、TCP/TLS 不外推声明、真实运营商 S-SBC
+    亲和外部未知（X1/D-1 类），并锚定 REQ 条款。
+  what_is_done: |-
+    --- round 1 (2026-11-24) ---
+    处置：update_requirement.py 重写 T01 task_requirement（round-2 reviewer-as-fixer，
+    plan-review）。新增设计节 2.i"证据边界与外部未知节"，显式要求 ADR 正文记录
+    UDP-only/kind/test-CA/模拟-S-SBC 证据边界、TCP/TLS 不外推、真实运营商 S-SBC 亲和
+    外部未知（X1/D-1），锚定 REQ-NF-19 §Explicitly not selected / not claimed 末段；
+    执行步骤表同步改为 2.a–i。复核：重读磁盘修订稿，2.i 存在且锚点可解析，原缺陷
+    （覆盖声明无落点）已消除。finding 关闭依据：self-review.schema.yaml status=done
+    （fixed and verified）。
+  status: done
+  done: true
+- finding_requirement: |-
+    [severity: major] — [P1] D1.1（REQ 判据属性缺失）。REQ-NF-19 §Acceptance criteria
+    (draft) 判据 4（锚点：req-nf-19-zero-loss-rolling-upgrade.md Acceptance criteria 第 4 条）
+    要求承诺边界是 "a decided, per-deployment-configurable value recorded in the carried
+    ADR"；task_requirement 2.d 仅要求候选值 + proposed/pending maintainer adjudication
+    标注，遗漏 per-deployment-configurable（按部署可配置）属性。实现者可能把边界写成
+    固定常量提案，下游须返工。rubric 依据（self-review.schema.yaml）：major = missing
+    coverage；需求覆盖影响，不适用 doc-only 上限。要求结果：2.d 增补——ADR draft 须把
+    边界提案为按部署可配置值（配置面与 ADR-0020 所述 ADR-0006 版本化配置管线一致），
+    仍标 pending maintainer adjudication，并在判据映射表（2.c）中对应判据 4。
+  what_is_done: |-
+    --- round 1 (2026-11-24) ---
+    处置：update_requirement.py 重写 T01 task_requirement 2.d 节（同轮一次重写承载
+    两处修订）。增补 per-deployment-configurable 属性要求（REQ Acceptance criteria
+    判据 4 原文 "a decided, per-deployment-configurable value recorded in the carried
+    ADR"），配置面对齐 ADR-0020 所述 ADR-0006 版本化配置管线（仅配置键提案，不新增
+    代码），并要求 2.c 映射表判据 4 对应候选值+可配置属性+待裁决标注三要素。复核：
+    重读磁盘修订稿，2.d 含上述三要素，原缺陷（判据属性缺失）已消除。
+  status: done
+  done: true

@@ -1,0 +1,56 @@
+task_id: T02
+name: ADR README 登记 0032 行（draft）并校验正文链接
+depends_on:
+- T01
+task_requirement: |
+  ## 1. 缺口清单
+  - G1 [severity: minor] — [P2] ADR README 登记缺 0032 行：docs/architecture/adr/README.md
+    登记表（符号锚点：README.md 登记表 0031 行与 status legend）按 append-only 编号
+    规则要求新 ADR 落盘即登记；draft 状态登记格式有 0025 先例（锚点：README.md
+    0025 行）。REQ 关联：req-nf-19-zero-loss-rolling-upgrade.md §Carried ADR
+    （ADR-0032 须可经索引发现）。
+
+  ## 2. 设计（现状 → 目标 → 实现逻辑）
+  - 现状：README 登记表止于 0031。目标：按实际表头 | ADR | Decision | §0 | Status |
+    append 0032 行（符号锚点：docs/architecture/adr/README.md "## Register" 表头；
+    先例行 0031/0025）——ADR 列 = [0032](0032-zero-loss-rolling-upgrade.md) 链接、
+    Decision 列 = 一句决策摘要（标注 draft 提案）、§0 列 = 该 ADR 尚未入
+    system-architecture.md §0 ledger，按先例取 REQ 引用（0031 行先例：REQ-F-8）
+    填 REQ-NF-19 并在备注/正文说明 ledger 登记留维护者、Status 列 = draft。
+    无日期列（表头无此列，日期在 ADR 正文 Date bullet）。既有行字节不变
+    （append-only，hard_constraints.md 块 B）。
+  - 校验 ADR-0032 正文 Related/Evidence 节全部相对链接在磁盘可解析。
+  - 并发安全：doc-only，无共享状态。
+
+  ## 3. 同步更新清单
+  - 仅 README.md 登记行；无测试断言翻转（doc-only）。
+  - 不修改 REQ/features/PRD/矩阵/VERSION（维护者保留，hard_constraints.md 块 B）。
+
+  ## 4. 执行步骤表
+  | 步骤 | 动作 | 输出 | 验收 |
+  |---|---|---|---|
+  | 1 | 读 README 登记规则与 0025 draft 先例 | 行格式 | 与先例一致 |
+  | 2 | append 0032 登记行 | README.md | 既有行字节不变 |
+  | 3 | ADR-0032 相对链接解析检查 | 检查记录 | 全部命中 |
+  | 4 | make gate | tally | 1428 passed, 1 skipped |
+
+  ## 5. DoD
+  | 判据 | 命令/检查 | 期望 |
+  |---|---|---|
+  | README 0032 行存在 | grep '0032' docs/architecture/adr/README.md | 1 行，状态 draft |
+  | 既有行不变 | git diff docs/architecture/adr/README.md | 仅新增行 |
+  | 链接可解析 | ls 各引用路径 | 全部存在 |
+  | gate | make gate | 1428 passed, 1 skipped |
+
+  ## 6. Toggle 裁决节（任务自身）
+  本任务不触及能力开关（一行登记 + 链接校验，doc-only）。
+what_is_done: |-
+  --- round 1 (2026-11-24) ---
+  implementer（单会话降级模式）完成 T02：docs/architecture/adr/README.md Register 表 append 0032 行。
+  - 行格式按磁盘实际表头 | ADR | Decision | §0 | Status |（无日期列）；ADR 列=[0032](0032-zero-loss-rolling-upgrade.md)、Decision 列=draft 提案摘要（含 §0 ledger 登记留维护者说明，沿 0025 行在 Decision 列内注记的先例）、§0 列=REQ-NF-19（0031 行 REQ-F-8 先例）、Status=draft（0025 先例）。
+  - append-only 验证：git diff --stat = 1 insertion(+)、删除行计数 0，既有行字节不变；grep '0032' README = 1 行。
+  - ADR-0032 正文相对链接校验（python 脚本逐链接 os.path.exists）：16 个唯一链接，15 个磁盘可解析；唯一例外 = ../../handoff/2026-11-24-feat-001-adr-0032-pilot-a.md（T03 产物的前向引用，ADR Evidence 行已显式标注 forward reference）。此为如实记录的已知预期例外，非静默缺口；T03 落盘 handoff 后终验全部 16/16。
+  - make gate：1428 passed, 1 skipped, 271 deselected（12.45s，2026-11-24T14:10:40Z）。
+  - 仅 README 一行变更；REQ/features/PRD/矩阵/VERSION 未动。
+status: done
+done: true

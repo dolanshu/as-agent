@@ -1,0 +1,14 @@
+feature_id: FEAT-001
+type: dev-plan
+total: 3
+status:
+  done: 3
+by_category:
+  adr-drafting:
+    total: 2
+    status:
+      done: 2
+  build-and-verify:
+    total: 1
+    status:
+      done: 1
