@@ -1,13 +1,15 @@
 feature_id: FEAT-001
 type: dev-self-review
-total_tasks: 0
-total_findings: 0
-status: {}
+total_tasks: 1
+total_findings: 2
+status:
+  pending: 2
 by_category:
   adr-drafting:
-    total_tasks: 0
-    total_findings: 0
-    status: {}
+    total_tasks: 1
+    total_findings: 2
+    status:
+      pending: 2
   build-and-verify:
     total_tasks: 0
     total_findings: 0
