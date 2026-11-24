@@ -1,0 +1,9 @@
+BYE sip:+15558675309@127.0.0.1:47142 SIP/2.0
+Via: SIP/2.0/UDP 127.0.0.1:47036;branch=z9hG4bK-484a2a0165d34b97838cc51bebf76066;rport
+Max-Forwards: 70
+From: <sip:+15551230001@127.0.0.1>;tag=s11-caller
+To: <sip:+15558675309@127.0.0.1>;tag=de466070
+Call-ID: e16-f5-route-set-37d62bc3041145b5bdc8f25433a6d5aa@127.0.0.1
+CSeq: 2 BYE
+Content-Length: 0
+

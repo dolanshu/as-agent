@@ -1,0 +1,9 @@
+SIP/2.0 200 OK
+From: <sip:+15551230001@127.0.0.1>;tag=s11-caller
+To: <sip:+15558675309@127.0.0.1>;tag=16736315
+Call-ID: s11-cancel-race-cancel-after-200-8e1395812a8b4cfe894562978194982f@127.0.0.1
+CSeq: 1 CANCEL
+Via: SIP/2.0/UDP 127.0.0.1:51240;branch=z9hG4bK-f14f93ea65fd4f42a6beaac9f88136cf;rport=51240
+Contact: <sip:+15558675309@127.0.0.1:40431>
+Content-Length: 0
+

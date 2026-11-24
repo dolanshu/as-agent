@@ -1,0 +1,10 @@
+INVITE sip:+15558675309@127.0.0.1:48297 SIP/2.0
+Via: SIP/2.0/UDP 127.0.0.1:44957;branch=z9hG4bK-2ce8af2eadab4963993d8b4c5593ba9f;rport
+Max-Forwards: 70
+From: <sip:+15551230001@127.0.0.1>;tag=s10-caller
+To: <sip:+15558675309@127.0.0.1>
+Call-ID: s10-non2xx-486-a7a204164e96407dbe9c4b1a6c094c08@127.0.0.1
+CSeq: 1 INVITE
+Contact: <sip:+15551230001@127.0.0.1:44957>
+Content-Length: 0
+

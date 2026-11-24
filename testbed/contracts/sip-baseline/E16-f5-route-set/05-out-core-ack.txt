@@ -1,0 +1,11 @@
+ACK sip:peer@127.0.0.1:47549 SIP/2.0
+To: <sip:+15559990002@127.0.0.1:47549;transport=udp>;tag=s11-core-peer
+From: <sip:as-runtime@127.0.0.1:44847>;tag=cbf04037
+Call-ID: UKG8WwACAJkHFrigTlOD3w..
+Contact: <sip:as-runtime@127.0.0.1:44847>
+CSeq: 1 ACK
+Max-Forwards: 70
+Route: <sip:127.0.0.1:47549;lr>
+Via: SIP/2.0/UDP 127.0.0.1:44847;branch=z9hG4bK-524287-1---c4e0e94592913c96184fd1d06;rport
+Content-Length: 0
+

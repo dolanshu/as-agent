@@ -1,0 +1,9 @@
+SIP/2.0 200 OK
+From: <sip:+15551230001@127.0.0.1>;tag=s11-caller
+To: <sip:+15558675309@127.0.0.1>;tag=0b46c2e7
+Call-ID: e16-f5-route-set-476d66d3df124e78af8c6c627d66cd54@127.0.0.1
+CSeq: 2 BYE
+Via: SIP/2.0/UDP 127.0.0.1:46848;branch=z9hG4bK-083d2858d83a47df9957c3e8f0cc4a66;rport=46848
+Contact: <sip:+15558675309@127.0.0.1:44847>
+Content-Length: 0
+

@@ -1,0 +1,1 @@
+RESIP_RUNTIME_LISTENING address=127.0.0.1 advertised=127.0.0.1 udp_port=47809

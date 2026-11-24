@@ -1,0 +1,8 @@
+SIP/2.0 487 Request Terminated
+Via: SIP/2.0/UDP 127.0.0.1:44905;branch=z9hG4bK-524287-1---e27c9b30a589fbd7f3b1ac5fb;rport
+From: <sip:as-runtime@127.0.0.1:44905>;tag=038f066e
+To: <sip:+15559990002@127.0.0.1:48239;transport=udp>;tag=s11-core-peer
+Call-ID: s9uDbquls8YmeSVJSPwVGQ..
+CSeq: 1 INVITE
+Content-Length: 0
+

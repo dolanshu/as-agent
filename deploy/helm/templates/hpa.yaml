@@ -1,0 +1,88 @@
+# Inhouse-IMS-AS — Copyright 2026 Dolan Shu <dolan.d.shu@gmail.com>, Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+{{/*
+HorizontalPodAutoscaler, one per enabled use case.
+
+GUARD, deliberately: `autoscaling.enabled` is the only switch into this file,
+and entering it with null capacity numbers is a hard error, not a silent
+skip — an HPA silently omitted because a threshold was left null looks exactly
+like an HPA that was never intended, so the omission would never be noticed.
+There is no fallback value: a threshold written here before M6 would be a
+guessed capacity number, and AGENT.md §2 / §6 and docs/plan.md §5.1 (O1)
+forbid publishing one.
+
+Two fail-fast checks, evaluated in this order as soon as enabled is true:
+  1. minReplicas / maxReplicas are `required` (the O1 answers, M6-only).
+  2. at least one target threshold must be non-null, otherwise the rendered
+     HPA would carry an empty `metrics` list and be rejected by the API server.
+Fill them from the M6 measurement, not from intuition. See ADR-0010.
+*/}}
+{{- $hasAutoscaleTarget := or .Values.autoscaling.targetCPUUtilizationPercentage .Values.autoscaling.targetMemoryUtilizationPercentage (and .Values.autoscaling.customMetric.name .Values.autoscaling.customMetric.targetValue) }}
+{{- if .Values.autoscaling.enabled }}
+{{- $a := .Values.autoscaling }}
+{{- $minReplicas := required "autoscaling.minReplicas is required when autoscaling.enabled=true. It is a capacity figure: measure it in M6 (O1), do not guess." $a.minReplicas }}
+{{- $maxReplicas := required "autoscaling.maxReplicas is required when autoscaling.enabled=true. It is a capacity figure: measure it in M6 (O1), do not guess." $a.maxReplicas }}
+{{- if not $hasAutoscaleTarget }}
+{{- fail "autoscaling.enabled=true requires at least one target threshold (targetCPUUtilizationPercentage, targetMemoryUtilizationPercentage, or customMetric.name together with customMetric.targetValue). These are capacity figures: measure them in M6 (O1), do not guess." }}
+{{- end }}
+{{- range $uc := .Values.useCases }}
+{{- if $uc.enabled }}
+{{- $ctx := dict "Release" $.Release "Chart" $.Chart "Values" $.Values "useCase" $uc.name }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "as.fullname" $ }}-{{ $uc.name }}
+  namespace: {{ include "as.namespace" $ }}
+  labels:
+    {{- include "as.useCaseLabels" $ctx | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "as.fullname" $ }}-{{ $uc.name }}
+  # No defaults: these are the O1 answers and must come from M6.
+  minReplicas: {{ $minReplicas }}
+  maxReplicas: {{ $maxReplicas }}
+  metrics:
+    {{- if $a.targetCPUUtilizationPercentage }}
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ $a.targetCPUUtilizationPercentage }}
+    {{- end }}
+    {{- if $a.targetMemoryUtilizationPercentage }}
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: {{ $a.targetMemoryUtilizationPercentage }}
+    {{- end }}
+    {{- if and $a.customMetric.name $a.customMetric.targetValue }}
+    # The metric that actually tracks load on a SIP process (e.g.
+    # as_active_calls). Per-Pod average, so it is a per-instance load figure
+    # rather than a system-wide capacity claim.
+    - type: Pods
+      pods:
+        metric:
+          name: {{ $a.customMetric.name }}
+        target:
+          type: AverageValue
+          averageValue: {{ $a.customMetric.targetValue | quote }}
+    {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,60 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Environments
+.venv/
+venv/
+.env
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+testbed/sim-platform/.image-native/
+.coverage
+htmlcov/
+
+# Local artefacts (captures, load reports, trace dumps)
+*.log
+*.pcap
+*.pcapng
+artifacts/
+!docs/acceptance/artifacts/
+captures/
+
+# Local scratch (never committed)
+tmp/
+.tools/
+
+# Airgap bundle output (regenerable via docs/delivery/scripts/bundle-images.sh;
+# kept local-only per maintainer ruling 2026-11-04, never committed)
+airgap-out/
+
+# Infra toolchain installed by tools/bootstrap-infra.sh (versions pinned in
+# tools/VERSIONS; binaries are per-machine, never committed).
+tools/bin/
+
+# M4b-8 compose TLS material (generate via deploy/compose/scripts/gen-certs.sh)
+deploy/compose/certs/*
+!deploy/compose/certs/.gitkeep
+deploy/kind/certs/*
+!deploy/kind/certs/.gitkeep
+deploy/compose/.env
+
+# Editors, OS and agent session state
+.idea/
+.vscode/
+*.swp
+.DS_Store
+.workbuddy/
+# CodeBuddy auto-generated team session state (rules/ stays tracked)
+.codebuddy/teams/
+
+# Office temporary lock files
+~$*

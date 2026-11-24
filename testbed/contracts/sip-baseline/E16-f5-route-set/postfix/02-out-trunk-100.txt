@@ -1,0 +1,8 @@
+SIP/2.0 100 Trying
+From: <sip:+15551230001@127.0.0.1>;tag=s11-caller
+To: <sip:+15558675309@127.0.0.1>;tag=de466070
+Call-ID: e16-f5-route-set-37d62bc3041145b5bdc8f25433a6d5aa@127.0.0.1
+CSeq: 1 INVITE
+Via: SIP/2.0/UDP 127.0.0.1:47036;branch=z9hG4bK-73e82072058e4727982bd7f699d65dfd;rport=47036
+Content-Length: 0
+

@@ -1,0 +1,11 @@
+BYE sip:peer@127.0.0.1:46969 SIP/2.0
+To: <sip:+15559990002@127.0.0.1:46969;transport=udp>;tag=s11-core-peer
+From: <sip:as-runtime@127.0.0.1:47142>;tag=45706e98
+Call-ID: J7ATgYmr2gqCXeziac6ngw..
+Contact: <sip:as-runtime@127.0.0.1:47142>
+CSeq: 2 BYE
+Max-Forwards: 70
+Route: <sip:127.0.0.1:46969;lr>
+Via: SIP/2.0/UDP 127.0.0.1:47142;branch=z9hG4bK-524287-1---d7ae845f99276c871a73f24ac;rport
+Content-Length: 0
+

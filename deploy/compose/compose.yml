@@ -1,0 +1,129 @@
+# Inhouse-IMS-AS — Copyright 2026 Dolan Shu <dolan.d.shu@gmail.com>, Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+# M4b-8 dev stack: PostgreSQL 12.22 + config-service + Caddy (self-signed TLS, same-origin).
+# Production deploy uses Helm (deploy/helm/). See README.md in this directory.
+
+name: as-m4b8-dev
+
+services:
+  postgres:
+    image: postgres:12.22
+    # Matches the restart policy registered in docs/environments.md §7 (a host
+    # reboot must not silently take the integration PG off the network).
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-postgres}
+      POSTGRES_DB: as_config
+      AS_CONFIG_OWNER_PASSWORD: ${AS_CONFIG_OWNER_PASSWORD:-as_config_owner_dev}
+      AS_CONFIG_WEB_PASSWORD: ${AS_CONFIG_WEB_PASSWORD:-as_config_web_dev}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d as_config"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    ports:
+      - "${POSTGRES_PUBLISH_PORT:-55432}:5432"
+    networks:
+      m4b8:
+
+  config-service:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/config-service.Dockerfile
+    environment:
+      AS_CONFIG_DSN: postgresql://as_config_web:${AS_CONFIG_WEB_PASSWORD:-as_config_web_dev}@postgres:5432/as_config
+      AS_CONFIG_RUNTIME_ROLE: as_config_runtime
+      AS_CONFIG_SCHEMA: as_config
+      AS_AUDIT_SCHEMA: console_audit
+      AS_CONFIG_HOST: 0.0.0.0
+      AS_CONFIG_PORT: 8000
+      AS_CONFIG_PROXY_HEADERS: "true"
+      AS_CONFIG_TRUSTED_PROXIES: ${AS_CONFIG_TRUSTED_PROXIES:-10.89.0.0/24}
+      AS_AUDIT_RESOURCE_HMAC_KEY_B64: ${AS_AUDIT_RESOURCE_HMAC_KEY_B64:?set AS_AUDIT_RESOURCE_HMAC_KEY_B64 in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      m4b8:
+        ipv4_address: 10.89.0.20
+
+  caddy:
+    image: caddy:2.8-alpine
+    ports:
+      - "${HTTPS_PUBLISH_PORT:-8443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/etc/caddy/certs:ro
+    depends_on:
+      - config-service
+    networks:
+      m4b8:
+        ipv4_address: 10.89.0.10
+
+  # Optional stub for M4b-7.5 fleet health probes (strict {"healthy": true} JSON).
+  testbed-health:
+    image: caddy:2.8-alpine
+    volumes:
+      - ./testbed-health/Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      m4b8:
+        ipv4_address: 10.89.0.30
+
+  migrate:
+    profiles: ["setup"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/config-service.Dockerfile
+    environment:
+      AS_CONFIG_OWNER_DSN: postgresql://as_config_owner:${AS_CONFIG_OWNER_PASSWORD:-as_config_owner_dev}@postgres:5432/as_config
+      AS_CONFIG_RUNTIME_ROLE: as_config_runtime
+      AS_CONFIG_SCHEMA: as_config
+      AS_AUDIT_SCHEMA: console_audit
+    entrypoint: ["as-config-migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      m4b8:
+
+  bootstrap-admin:
+    profiles: ["setup"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/config-service.Dockerfile
+    environment:
+      AS_CONFIG_OWNER_DSN: postgresql://as_config_owner:${AS_CONFIG_OWNER_PASSWORD:-as_config_owner_dev}@postgres:5432/as_config
+      AS_CONFIG_SCHEMA: as_config
+    entrypoint: ["as-config-bootstrap-admin"]
+    stdin_open: true
+    tty: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      m4b8:
+
+networks:
+  m4b8:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.89.0.0/24
+
+volumes:
+  postgres-data:

@@ -1,0 +1,4 @@
+RESIP_RUNTIME_LISTENING address=127.0.0.1 advertised=127.0.0.1 udp_port=48075
+RESIP_RUNTIME_UAC_INVITE_SENT outgoing_call_id=BL59doK9tolFl01Yi-1R1Q.. inbound_call_id=e15-in-dialog-probe-cancel-silent-2bea84271c06445abd69c00eecdb3850@127.0.0.1 route_uri=sip:+15559990002@127.0.0.1:47738;transport=udp
+RESIP_RUNTIME_UAC_FAILURE outgoing_call_id=BL59doK9tolFl01Yi-1R1Q.. status=487
+RESIP_RUNTIME_UAC_FAILURE outgoing_call_id=BL59doK9tolFl01Yi-1R1Q.. status=487

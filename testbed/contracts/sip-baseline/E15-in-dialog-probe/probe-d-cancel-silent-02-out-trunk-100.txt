@@ -1,0 +1,8 @@
+SIP/2.0 100 Trying
+From: <sip:+15551230001@127.0.0.1>;tag=s11-caller
+To: <sip:+15558675309@127.0.0.1>;tag=51459425
+Call-ID: e15-in-dialog-probe-cancel-silent-2bea84271c06445abd69c00eecdb3850@127.0.0.1
+CSeq: 1 INVITE
+Via: SIP/2.0/UDP 127.0.0.1:46744;branch=z9hG4bK-b435e2b17bdc40948eac2469b001af29;rport=46744
+Content-Length: 0
+

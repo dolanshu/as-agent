@@ -1,0 +1,97 @@
+PASS-e16-f5-real-stack-2026-11-02
+=================================
+
+Date: 2026-11-02
+Item: E16-F5 — the UAC leg's route_set derives from the downstream 2xx
+Record-Route (RFC 3261 §12.1.2; REQ-F-5 point 4)
+Stack: native reSIProcate _resip_runtime (make m2-platform-resip-build), UDP loopback
+Branch: R2612
+
+1. Change summary
+-----------------
+- src/platform/native/resip_runtime/runtime_module.cxx:755-756 — buildUacLegDict
+  now passes the downstream 2xx answer (outboundAnswer, the SipMessage stored at
+  onAnswer) to buildRouteSetList instead of the AS's own outbound INVITE, plus one
+  comment line ("// REQ-F-5 / RFC 3261 §12.1.2: the UAC route set derives from the
+  downstream 2xx Record-Route, not from our own outbound INVITE.").
+  Single behavioral change; buildUasLegDict (in-term leg, from the inbound INVITE's
+  Record-Route) untouched.
+
+2. Post-fix real-stack probe observation (verbatim)
+---------------------------------------------------
+Command: uv run python testbed/contracts/sip-baseline/probe_e16_f5_route_set.py
+(the IDE shell injects an LD_LIBRARY_PATH whose libstdc++.so.6 lacks GLIBCXX_3.4.29;
+unsetting it for the run is environment-only, no product impact)
+
+stdout (tail):
+    [normal-call] completed=True files=12 callback_fired=True
+    NOTE: the core peer's 200 OK carried Record-Route: <sip:127.0.0.1:46969;lr>; the AS's upstream 200 OK carried Record-Route headers (none) (observed behavior)
+    NOTE: observed uac_leg route_set: ['sip:127.0.0.1:46969;lr']
+
+Observed JSON (testbed/contracts/sip-baseline/E16-f5-route-set/postfix/uac-leg-route-set-observed.txt, key fields verbatim):
+    "core_200_ok_record_route_headers": [
+        "<sip:127.0.0.1:46969;lr>"
+    ],
+    "uac_leg_route_set": [
+        "sip:127.0.0.1:46969;lr"
+    ],
+    "uas_leg_route_set": [],
+    "upstream_200_ok_record_route_headers": []
+
+Conclusion: the UAC leg's route_set is exactly the downstream 200 OK's
+Record-Route URI (one element; reSIProcate Uri::toString() form, no angle
+brackets). Pre-fix observation was [] (empty). The outer UAS leg's route_set
+stays [] for a Route-only inbound INVITE — its source (the inbound message's
+Record-Route) is untouched by the fix. Adjacent gap A3 (the relayed upstream
+200 OK carries no Record-Route) remains open and is a separate work item
+(handoff R2612_Cont.md §3), out of scope here.
+
+3. Regression test (new)
+------------------------
+File: src/platform/tests/test_e16_f5_route_set_integration.py
+(real _resip_runtime, two UDP peers + one FORWARD rule; asserts
+uac_leg.route_set == [downstream 200 Record-Route URI] and
+route_set == [inbound INVITE Record-Route URI], §12.1.2/§12.1.1)
+
+Command: uv run pytest src/platform/tests/test_e16_f5_route_set_integration.py -m integration -q
+Output:
+    .                                                                        [100%]
+    1 passed in 0.17s
+
+4. Gates (closing statistics verbatim)
+--------------------------------------
+make gate:
+    SKIPPED [1] src/platform/tests/test_s10_non_2xx_branch_contract.py:261: no upstream final response captured for the 408 sub-case (observed gap; see the S10 README honest-gap section)
+    1378 passed, 1 skipped, 274 deselected, 11 warnings in 10.42s
+(the single skip is the pre-existing S10-408 baseline skip)
+
+make gate-native (rebuilds the extension, AS_REQUIRE_NATIVE_EXTENSIONS=1):
+    SKIPPED [1] src/platform/tests/test_s10_non_2xx_branch_contract.py:261: no upstream final response captured for the 408 sub-case (observed gap; see the S10 README honest-gap section)
+    1378 passed, 1 skipped, 274 deselected, 11 warnings in 10.48s
+
+5. Lint / type on the new test file
+-----------------------------------
+uv run ruff format --check src/platform/tests/test_e16_f5_route_set_integration.py
+    1 file already formatted
+uv run ruff check src/platform/tests/test_e16_f5_route_set_integration.py
+    All checks passed!
+uv run mypy src/platform/tests/test_e16_f5_route_set_integration.py
+    1 error: Cannot find implementation or library stub for module named
+    "native_extensions" [import-not-found] — src/platform/tests is outside the
+    repo mypy gate scope (pyproject [tool.mypy] files lists no tests directory),
+    and the module resolves at pytest runtime. The E15 baseline file shows the
+    same standalone-mypy limitation (plus more), so make gate's actual mypy
+    behavior is authoritative per the repo convention.
+
+6. Evidence files
+-----------------
+- testbed/contracts/sip-baseline/E16-f5-route-set/README.md — pre/post comparison
+  (post-fix observation section + pre/post conclusions)
+- testbed/contracts/sip-baseline/E16-f5-route-set/postfix/ — post-fix wire files
+  and observed JSON (this run)
+- testbed/contracts/sip-baseline/E16-f5-route-set/ root — pre-fix captures,
+  byte-identical restore verified by md5sum -c after the probe re-run
+- testbed/contracts/sip-baseline/S8-route-record-route/README.md — 2026-11-02
+  recapture line: the E16-f5-route-set real capture supersedes the 2026-10-12
+  hand-completed sample as the REQ-F-5 point-4 evidence source
+- docs/architecture/lld.md §6.2 — per-leg route-set derivation paragraph

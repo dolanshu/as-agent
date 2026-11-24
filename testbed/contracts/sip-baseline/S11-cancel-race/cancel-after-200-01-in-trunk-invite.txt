@@ -1,0 +1,18 @@
+INVITE sip:+15558675309@127.0.0.1:40431 SIP/2.0
+Via: SIP/2.0/UDP 127.0.0.1:51240;branch=z9hG4bK-f14f93ea65fd4f42a6beaac9f88136cf;rport
+Max-Forwards: 70
+From: <sip:+15551230001@127.0.0.1>;tag=s11-caller
+To: <sip:+15558675309@127.0.0.1>
+Call-ID: s11-cancel-race-cancel-after-200-8e1395812a8b4cfe894562978194982f@127.0.0.1
+CSeq: 1 INVITE
+Contact: <sip:+15551230001@127.0.0.1:51240>
+Content-Type: application/sdp
+Content-Length: 106
+
+v=0
+o=- 0 0 IN IP4 127.0.0.1
+s=-
+c=IN IP4 127.0.0.1
+t=0 0
+m=audio 9 RTP/AVP 0
+a=rtpmap:0 PCMU/8000

@@ -1,0 +1,9 @@
+CANCEL sip:+15558675309@127.0.0.1:35125 SIP/2.0
+Via: SIP/2.0/UDP 127.0.0.1:60195;branch=z9hG4bK-0737f66e04574478af27735808132ca3;rport
+Max-Forwards: 70
+From: <sip:+15551230001@127.0.0.1>;tag=s11-caller
+To: <sip:+15558675309@127.0.0.1>
+Call-ID: s11-cancel-race-cancel-while-proceeding-d875056aef5446e5b262fbd6d3b5c9ef@127.0.0.1
+CSeq: 1 CANCEL
+Content-Length: 0
+

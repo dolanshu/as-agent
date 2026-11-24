@@ -1,0 +1,9 @@
+ACK sip:+15558675309@127.0.0.1:47142 SIP/2.0
+Via: SIP/2.0/UDP 127.0.0.1:47036;branch=z9hG4bK-e96c7e09375a4e14a7102b6ebb003a4a;rport
+Max-Forwards: 70
+From: <sip:+15551230001@127.0.0.1>;tag=s11-caller
+To: <sip:+15558675309@127.0.0.1>;tag=de466070
+Call-ID: e16-f5-route-set-37d62bc3041145b5bdc8f25433a6d5aa@127.0.0.1
+CSeq: 1 ACK
+Content-Length: 0
+

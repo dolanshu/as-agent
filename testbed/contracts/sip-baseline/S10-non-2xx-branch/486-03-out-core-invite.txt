@@ -1,0 +1,11 @@
+INVITE sip:+15559990002@127.0.0.1:46909;transport=udp SIP/2.0
+To: <sip:+15559990002@127.0.0.1:46909;transport=udp>
+Max-Forwards: 70
+CSeq: 1 INVITE
+From: <sip:as-runtime@127.0.0.1:48297>;tag=ccc01ab8
+Call-ID: TpBUAfSSL-Q-aia8054_Sg..
+Contact: <sip:as-runtime@127.0.0.1:48297>
+Via: SIP/2.0/UDP 127.0.0.1:48297;branch=z9hG4bK-524287-1---0a8a18c040b86d16a0594c914;rport
+Allow: INVITE, ACK, CANCEL, OPTIONS, BYE, UPDATE
+Content-Length: 0
+

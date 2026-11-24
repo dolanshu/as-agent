@@ -1,0 +1,17 @@
+SIP/2.0 200 OK
+Via: SIP/2.0/UDP 127.0.0.1:40431;branch=z9hG4bK-524287-1---85dc2c15dc1be3d72ed29b320;rport
+From: <sip:as-runtime@127.0.0.1:40431>;tag=dde94f94
+To: <sip:+15559990002@127.0.0.1:46235;transport=udp>;tag=s11-core-peer
+Call-ID: YFrRaJ0VTQ1OWTWg47H7sQ..
+CSeq: 1 INVITE
+Contact: <sip:peer@127.0.0.1:46235>
+Content-Type: application/sdp
+Content-Length: 106
+
+v=0
+o=- 0 0 IN IP4 127.0.0.1
+s=-
+c=IN IP4 127.0.0.1
+t=0 0
+m=audio 9 RTP/AVP 0
+a=rtpmap:0 PCMU/8000

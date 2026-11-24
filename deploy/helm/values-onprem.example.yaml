@@ -1,0 +1,96 @@
+# Inhouse-IMS-AS — Copyright 2026 Dolan Shu <dolan.d.shu@gmail.com>, Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+# On-premises production profile (ADR-0026 / plan.md §4.6).
+# Install: helm upgrade --install as deploy/helm -f deploy/helm/values-onprem.example.yaml \
+#   --set image.repository=... --set sip.peerAllowlist=... --set tls.secretName=...
+#
+# Never commit real secrets. Replace bootstrapDevCredentials with customer Secrets
+# before production (see docs/acceptance/m5-state-stores-runbook.md).
+
+stateStores:
+  enabled: true
+  networkPolicy:
+    enabled: true
+  bootstrapDevCredentials: false
+  postgres:
+    image: "postgres:12.22"
+    database: "as_config"
+    persistence:
+      enabled: true
+      size: "20Gi"
+  redis:
+    image: "redis:7-alpine"
+    port: 6379
+  migrateJob:
+    enabled: true
+    ownerSecretName: "as-config-migrate-owner"  # customer Secret: key AS_CONFIG_OWNER_DSN
+
+# When stateStores.enabled=true, postgres.host / redis.url default to chart Services.
+postgres:
+  port: 5432
+  # H-2 (M5.1 minimal): non-empty placeholder so the example renders. Replace
+  # with the customer-managed Secret (keys: CONFIG_DB_USER, CONFIG_DB_PASSWORD,
+  # CONFIG_DB_OWNER_PASSWORD, POSTGRES_SUPERUSER_PASSWORD, REDIS_PASSWORD).
+  secretName: "REPLACE_WITH_POSTGRES_SECRET"
+
+services:
+  configService:
+    enabled: true
+    # H-2 (M5.1 minimal): non-empty placeholder so the example renders. Replace
+    # with the customer-managed runtime Secret (keys: AS_CONFIG_DSN,
+    # AS_AUDIT_RESOURCE_HMAC_KEY_B64).
+    secretName: "REPLACE_WITH_CONFIG_RUNTIME_SECRET"
+    runtimeRole: as_config_runtime
+
+sip:
+  peerAllowlist: "REPLACE_WITH_S_SBC_CIDRS"
+
+tls:
+  secretName: "REPLACE_WITH_TLS_SECRET"
+
+# Horizontal Pod Autoscaler thresholds — EXAMPLE profile only. The shipped
+# chart defaults (values.yaml) deliberately keep autoscaling null with
+# enabled: false (fail-closed); this block overrides nothing in that file and
+# the hpa.yaml required/fail guards are unchanged. See ADR-0010.
+#
+# Marking (M8 batch-5, maintainer decision #4, 2026-10-12):
+# 「kind 实测、非对外承诺、上线前须目标环境复测」
+#
+# Source: kind lab on environment dev-win03ib7niepf0 / cluster kind-as-m5,
+# 2-replica accept-all harness model, CPS tiers 20/80/320/640/1280, measured
+# on 2026-10-12. These are symbolic/architectural example thresholds derived
+# from that single lab run.
+#
+# The utilization percentages are relative to each Pod's per-pod
+# useCases[].resources.requests. Requests must be sized from the same
+# target-environment measurement BEFORE enabling the HPA there; without
+# matching requests the percentage has no denominator.
+#
+# CPU was the leading resource: ~50% of a 200m request at ~160 CPS/pod and
+# ~105% at ~320 CPS/pod; 70% interpolates to roughly 220 CPS/pod in that
+# model. Memory never led scaling within the measured range (~59% of 256Mi at
+# the highest tier), so its target is a guard, not a scaling driver.
+#
+# These numbers are NOT external capacity commitments (AGENT.md §2). Do not
+# fill ne-datasheet capacity values, capacity alerts, or the formal 4.1
+# report from them — all of those stay blocked. Re-measure in the target
+# environment before go-live.
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 70
+  customMetric:
+    name: null
+    targetValue: null

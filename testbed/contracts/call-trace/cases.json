@@ -1,0 +1,101 @@
+[
+  {
+    "case_id": "known-call-messages-ordered-by-at-then-seq",
+    "description": "A known call_id returns exactly its own messages ordered by (at, seq) regardless of storage order; equal at values tie-break on seq.",
+    "applies_to": ["fake-store", "postgres-store"],
+    "store": {
+      "trace_call": [
+        { "call_id": "contract-trace-order@calltrace", "first_seen_at": 1700000000.0, "last_activity_at": 1700000001.5, "call_end_at": null, "use_case": "translation" }
+      ],
+      "trace_message": [
+        { "call_id": "contract-trace-order@calltrace", "seq": 3, "direction": "in", "method": "INVITE", "at": 1700000001.5, "payload": "SIP/2.0 180 Ringing\r\nCall-ID: contract-trace-order@calltrace\r\n\r\n" },
+        { "call_id": "contract-trace-order@calltrace", "seq": 1, "direction": "in", "method": "INVITE", "at": 1700000000.0, "payload": "INVITE sip:+8613800138000@ims.example SIP/2.0\r\nCall-ID: contract-trace-order@calltrace\r\n\r\n" },
+        { "call_id": "contract-trace-order@calltrace", "seq": 2, "direction": "out", "method": "INVITE", "at": 1700000000.0, "payload": "INVITE sip:+8613800138000@ims.example SIP/2.0\r\nCall-ID: contract-trace-order@calltrace\r\n\r\n" }
+      ]
+    },
+    "query": { "call_id": "contract-trace-order@calltrace" },
+    "expected": {
+      "status": 200,
+      "body": {
+        "call_id": "contract-trace-order@calltrace",
+        "messages": [
+          { "call_id": "contract-trace-order@calltrace", "direction": "in", "method": "INVITE", "at": 1700000000.0, "payload": "INVITE sip:+8613800138000@ims.example SIP/2.0\r\nCall-ID: contract-trace-order@calltrace\r\n\r\n" },
+          { "call_id": "contract-trace-order@calltrace", "direction": "out", "method": "INVITE", "at": 1700000000.0, "payload": "INVITE sip:+8613800138000@ims.example SIP/2.0\r\nCall-ID: contract-trace-order@calltrace\r\n\r\n" },
+          { "call_id": "contract-trace-order@calltrace", "direction": "in", "method": "INVITE", "at": 1700000001.5, "payload": "SIP/2.0 180 Ringing\r\nCall-ID: contract-trace-order@calltrace\r\n\r\n" }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "unknown-call-id-is-404",
+    "description": "A call_id with no trace_call row answers 404 even though other calls exist in the store.",
+    "applies_to": ["fake-store", "postgres-store"],
+    "store": {
+      "trace_call": [
+        { "call_id": "contract-trace-present@calltrace", "first_seen_at": 1700000000.0, "last_activity_at": 1700000000.0, "call_end_at": null, "use_case": "translation" }
+      ],
+      "trace_message": [
+        { "call_id": "contract-trace-present@calltrace", "seq": 1, "direction": "in", "method": "INVITE", "at": 1700000000.0, "payload": "INVITE sip:+8613800138000@ims.example SIP/2.0\r\nCall-ID: contract-trace-present@calltrace\r\n\r\n" }
+      ]
+    },
+    "query": { "call_id": "contract-trace-missing@calltrace" },
+    "expected": {
+      "status": 404
+    }
+  },
+  {
+    "case_id": "late-written-message-after-call-end-is-still-returned",
+    "description": "A message recorded after the call end mark stays part of the trace and is returned whole within the retention window: retention counts from call_end_at, never the write time (lld.md §6.1, ADR-0028).",
+    "applies_to": ["fake-store", "postgres-store"],
+    "store": {
+      "trace_call": [
+        { "call_id": "contract-trace-ended@calltrace", "first_seen_at": 1700000000.0, "last_activity_at": 1700000300.5, "call_end_at": 1700000300.0, "use_case": "translation" }
+      ],
+      "trace_message": [
+        { "call_id": "contract-trace-ended@calltrace", "seq": 1, "direction": "in", "method": "INVITE", "at": 1700000000.0, "payload": "INVITE sip:+8613800138000@ims.example SIP/2.0\r\nCall-ID: contract-trace-ended@calltrace\r\n\r\n" },
+        { "call_id": "contract-trace-ended@calltrace", "seq": 2, "direction": "out", "method": "BYE", "at": 1700000299.0, "payload": "BYE sip:+8613800138000@ims.example SIP/2.0\r\nCall-ID: contract-trace-ended@calltrace\r\n\r\n" },
+        { "call_id": "contract-trace-ended@calltrace", "seq": 3, "direction": "in", "method": "BYE", "at": 1700000300.5, "payload": "SIP/2.0 200 OK\r\nCall-ID: contract-trace-ended@calltrace\r\nCSeq: 2 BYE\r\n\r\n" }
+      ]
+    },
+    "query": { "call_id": "contract-trace-ended@calltrace" },
+    "expected": {
+      "status": 200,
+      "body": {
+        "call_id": "contract-trace-ended@calltrace",
+        "messages": [
+          { "call_id": "contract-trace-ended@calltrace", "direction": "in", "method": "INVITE", "at": 1700000000.0, "payload": "INVITE sip:+8613800138000@ims.example SIP/2.0\r\nCall-ID: contract-trace-ended@calltrace\r\n\r\n" },
+          { "call_id": "contract-trace-ended@calltrace", "direction": "out", "method": "BYE", "at": 1700000299.0, "payload": "BYE sip:+8613800138000@ims.example SIP/2.0\r\nCall-ID: contract-trace-ended@calltrace\r\n\r\n" },
+          { "call_id": "contract-trace-ended@calltrace", "direction": "in", "method": "BYE", "at": 1700000300.5, "payload": "SIP/2.0 200 OK\r\nCall-ID: contract-trace-ended@calltrace\r\nCSeq: 2 BYE\r\n\r\n" }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "messages-of-another-call-never-leak",
+    "description": "A query returns only the queried call's messages, even when another call's rows share identical at values, directions and methods.",
+    "applies_to": ["fake-store", "postgres-store"],
+    "store": {
+      "trace_call": [
+        { "call_id": "contract-trace-leak@calltrace", "first_seen_at": 1700000000.0, "last_activity_at": 1700000002.0, "call_end_at": null, "use_case": "translation" },
+        { "call_id": "contract-trace-other@calltrace", "first_seen_at": 1700000000.0, "last_activity_at": 1700000002.0, "call_end_at": null, "use_case": "anti-fraud" }
+      ],
+      "trace_message": [
+        { "call_id": "contract-trace-leak@calltrace", "seq": 1, "direction": "in", "method": "INVITE", "at": 1700000000.0, "payload": "INVITE sip:+8613800138000@ims.example SIP/2.0\r\nCall-ID: contract-trace-leak@calltrace\r\n\r\n" },
+        { "call_id": "contract-trace-other@calltrace", "seq": 1, "direction": "in", "method": "INVITE", "at": 1700000000.0, "payload": "INVITE sip:+869990000000@ims.example SIP/2.0\r\nCall-ID: contract-trace-other@calltrace\r\n\r\n" },
+        { "call_id": "contract-trace-leak@calltrace", "seq": 2, "direction": "out", "method": "INVITE", "at": 1700000002.0, "payload": "INVITE sip:+8613800138000@ims.example SIP/2.0\r\nCall-ID: contract-trace-leak@calltrace\r\n\r\n" },
+        { "call_id": "contract-trace-other@calltrace", "seq": 2, "direction": "out", "method": "INVITE", "at": 1700000002.0, "payload": "INVITE sip:+869990000000@ims.example SIP/2.0\r\nCall-ID: contract-trace-other@calltrace\r\n\r\n" }
+      ]
+    },
+    "query": { "call_id": "contract-trace-leak@calltrace" },
+    "expected": {
+      "status": 200,
+      "body": {
+        "call_id": "contract-trace-leak@calltrace",
+        "messages": [
+          { "call_id": "contract-trace-leak@calltrace", "direction": "in", "method": "INVITE", "at": 1700000000.0, "payload": "INVITE sip:+8613800138000@ims.example SIP/2.0\r\nCall-ID: contract-trace-leak@calltrace\r\n\r\n" },
+          { "call_id": "contract-trace-leak@calltrace", "direction": "out", "method": "INVITE", "at": 1700000002.0, "payload": "INVITE sip:+8613800138000@ims.example SIP/2.0\r\nCall-ID: contract-trace-leak@calltrace\r\n\r\n" }
+        ]
+      }
+    }
+  }
+]

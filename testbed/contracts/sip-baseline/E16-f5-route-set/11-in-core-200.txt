@@ -1,0 +1,8 @@
+SIP/2.0 200 OK
+Via: SIP/2.0/UDP 127.0.0.1:44847;branch=z9hG4bK-524287-1---4d74a2436ebf7071184fd8f6e;rport
+From: <sip:as-runtime@127.0.0.1:44847>;tag=cbf04037
+To: <sip:+15559990002@127.0.0.1:47549;transport=udp>;tag=s11-core-peer
+Call-ID: UKG8WwACAJkHFrigTlOD3w..
+CSeq: 2 BYE
+Content-Length: 0
+

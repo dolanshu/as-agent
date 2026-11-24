@@ -1,0 +1,602 @@
+<!doctype html>
+<!--
+Inhouse-IMS-AS — Copyright 2026 Dolan Shu <dolan.d.shu@gmail.com>, Apache-2.0
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-->
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#173b37" />
+    <title>Rule registry | AS Operations</title>
+    <link rel="stylesheet" href="console.css" />
+    <script src="console.js" defer></script>
+  </head>
+  <body>
+    <div class="preview-banner" id="preview-banner" role="status" aria-label="Preview, local data, not connected" hidden>
+      <span class="preview-mark" aria-hidden="true"></span>
+      <strong>PREVIEW · LOCAL DATA · NOT CONNECTED</strong>
+      <span class="preview-explainer">Changes stay in this browser tab.</span>
+    </div>
+
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Console navigation">
+        <div class="brand-lockup">
+          <div class="brand-mark" aria-hidden="true">AS</div>
+          <div>
+            <span class="brand-title">Operations</span>
+            <span class="brand-subtitle">Application server</span>
+          </div>
+        </div>
+
+        <p class="sidebar-label">Control plane</p>
+        <nav class="side-nav" aria-label="Views">
+          <button class="nav-item is-current" type="button" data-nav-target="rules" aria-current="page">
+            <span>Rules</span>
+            <span class="nav-count" id="rules-nav-count">0</span>
+          </button>
+          <button class="nav-item" type="button" data-nav-target="change-orders" aria-current="false">
+            <span>Change orders</span>
+            <span class="nav-count nav-count-accent" id="orders-nav-count">0</span>
+          </button>
+          <button class="nav-item" type="button" data-nav-target="call-traces" aria-current="false">
+            <span>Call traces</span>
+          </button>
+          <button class="nav-item" type="button" data-nav-target="operations" aria-current="false">
+            <span>Operations</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <span class="identity-mark" aria-hidden="true">ID</span>
+          <div>
+            <span class="sidebar-label">Identity</span>
+            <strong id="identity-user">Checking session</strong>
+            <span class="identity-note" id="identity-roles">Live session</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="topbar-copy">
+            <p class="eyebrow">AS CONTROL PLANE <span aria-hidden="true">/</span> OPERATOR CONSOLE</p>
+            <h1 id="page-title" tabindex="-1">Rule registry</h1>
+            <p class="page-description" id="page-description">Review rule state and submit changes for approval.</p>
+          </div>
+          <div class="topbar-actions">
+            <span class="environment-label" id="environment-label"><span aria-hidden="true"></span> Live console</span>
+            <button class="button button-secondary" id="login-button" type="button">Sign in</button>
+            <button class="button button-secondary" id="logout-button" type="button" hidden>Sign out</button>
+            <button class="button button-primary" id="create-rule-button" type="button">New rule</button>
+            <button class="button button-primary" id="create-instance-button" type="button" hidden>New instance</button>
+          </div>
+        </header>
+
+        <div class="live-status" id="live-status" role="status" aria-live="polite" hidden>
+          <span id="live-status-message"></span>
+          <button class="button button-secondary" id="reload-data-button" type="button" hidden>Retry</button>
+        </div>
+
+        <section class="view is-active" id="rules-view" data-view-section="rules" aria-labelledby="rules-heading">
+          <div class="section-toolbar">
+            <div>
+              <p class="eyebrow">CONFIGURATION</p>
+              <h2 id="rules-heading">Traffic rules</h2>
+              <p class="section-description" id="rules-description">Managed rules reflect the current API records. Change-order approval does not activate a rule until distribution is applied.</p>
+            </div>
+            <div class="summary-inline" aria-label="Rule summary">
+              <span><strong id="rule-total">0</strong> <span id="rule-total-label">rules</span></span>
+              <span><strong id="rule-pending-total">0</strong> <span id="rule-pending-label">pending requests</span></span>
+            </div>
+          </div>
+
+          <div class="panel table-panel">
+            <div class="table-toolbar">
+              <div class="table-heading">
+                <h3>Rule inventory</h3>
+                <span class="table-count" id="rule-result-count">0 entries</span>
+              </div>
+              <div class="filter-group">
+                <label class="field-compact" for="rule-search">
+                  <span>Filter rules</span>
+                  <input id="rule-search" type="search" placeholder="Name, ID, match, target" autocomplete="off" />
+                </label>
+                <label class="field-compact" for="rule-state-filter">
+                  <span>State</span>
+                  <select id="rule-state-filter">
+                    <option value="all">All states</option>
+                    <option value="enabled">Enabled</option>
+                    <option value="disabled">Disabled</option>
+                    <option value="pending">Pending approval</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div class="table-scroll" tabindex="0" aria-label="Rule inventory table; scroll horizontally if needed">
+              <table>
+                <caption class="sr-only">Operator rule inventory</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Rule</th>
+                    <th scope="col">Match</th>
+                    <th scope="col">Service / destination</th>
+                    <th scope="col">State</th>
+                    <th scope="col" id="rule-revision-heading">Revision</th>
+                    <th scope="col"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody id="rules-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="change-orders-view" data-view-section="change-orders" aria-labelledby="orders-heading" hidden>
+          <div class="section-toolbar">
+            <div>
+              <p class="eyebrow">GOVERNANCE</p>
+              <h2 id="orders-heading">Change orders</h2>
+              <p class="section-description" id="orders-description">Track change-order state through approval and distribution. Approval alone does not activate a rule.</p>
+            </div>
+            <div class="summary-inline" aria-label="Change-order summary">
+              <span><strong id="orders-pending-total">0</strong> <span id="orders-pending-label">awaiting review</span></span>
+              <span><strong id="orders-result-count">0</strong> shown</span>
+            </div>
+          </div>
+
+          <div class="panel table-panel">
+            <div class="table-toolbar">
+              <div class="table-heading">
+                <h3>Approval queue</h3>
+                <span class="table-count">Preview requests</span>
+              </div>
+              <div class="filter-group">
+                <label class="field-compact" for="order-search">
+                  <span>Filter requests</span>
+                  <input id="order-search" type="search" placeholder="Order, rule, requester" autocomplete="off" />
+                </label>
+                <label class="field-compact" for="order-state-filter">
+                  <span>Decision</span>
+                  <select id="order-state-filter">
+                    <option value="all">All states</option>
+                    <option value="Pending">Awaiting review</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div class="table-scroll" tabindex="0" aria-label="Change orders table; scroll horizontally if needed">
+              <table>
+                <caption class="sr-only">Rule change orders and decisions</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Change order</th>
+                    <th scope="col">Rule</th>
+                    <th scope="col">Requested by</th>
+                    <th scope="col" id="order-created-heading">Submitted</th>
+                    <th scope="col" id="order-state-heading">Decision</th>
+                    <th scope="col"><span class="sr-only">Review action</span></th>
+                  </tr>
+                </thead>
+                <tbody id="orders-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="call-traces-view" data-view-section="call-traces" aria-labelledby="traces-heading" hidden>
+          <div class="section-toolbar trace-section-toolbar">
+            <div>
+              <p class="eyebrow">CALL INVESTIGATION</p>
+              <h2 id="traces-heading">Call traces</h2>
+              <p class="section-description" id="traces-description">Search fixture traces by Call-ID and inspect their message sequence.</p>
+            </div>
+          </div>
+
+          <div class="unavailable-panel" id="traces-unavailable" data-live-only hidden>
+            <h3>Call traces unavailable</h3>
+            <p>No live Call-ID trace query is available in this console integration.</p>
+          </div>
+
+          <form class="trace-search panel" id="trace-search-form" data-preview-only>
+            <label class="field-compact trace-query" for="trace-search">
+              <span>Call-ID</span>
+              <input id="trace-search" name="call-id" type="search" placeholder="Enter a full or partial Call-ID" autocomplete="off" />
+            </label>
+            <div class="trace-search-actions">
+              <button class="button button-primary" type="submit">Search traces</button>
+              <button class="button button-secondary" id="clear-trace-search" type="button">Clear</button>
+            </div>
+            <p class="search-result-note" id="trace-result-summary" role="status" aria-live="polite"></p>
+          </form>
+
+          <div class="trace-layout" data-preview-only>
+            <section class="panel trace-list-panel" aria-labelledby="trace-list-heading">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">FIXTURE DATA</p>
+                  <h3 id="trace-list-heading">Recent calls</h3>
+                </div>
+                <span class="table-count" id="trace-list-count">0 traces</span>
+              </div>
+              <div class="table-scroll trace-list-scroll">
+                <table>
+                  <caption class="sr-only">Call trace search results</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Call-ID</th>
+                      <th scope="col">Started</th>
+                      <th scope="col">Outcome</th>
+                    </tr>
+                  </thead>
+                  <tbody id="trace-results-body"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel trace-detail-panel" aria-labelledby="trace-detail-heading">
+              <div class="panel-heading trace-detail-heading">
+                <div>
+                  <p class="eyebrow">MESSAGE SEQUENCE</p>
+                  <h3 id="trace-detail-heading">Trace detail</h3>
+                </div>
+                <span class="table-count" id="trace-message-count"></span>
+              </div>
+              <div id="trace-detail-body" class="trace-detail-body"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="operations-view" data-view-section="operations" aria-labelledby="operations-heading" hidden>
+          <div class="section-toolbar">
+            <div>
+              <p class="eyebrow">SERVICE HEALTH</p>
+              <h2 id="operations-heading">Operations</h2>
+              <p class="section-description" id="operations-description">A fixed fixture snapshot for layout preview; no telemetry is connected.</p>
+            </div>
+            <span class="snapshot-label" data-preview-only><span aria-hidden="true"></span> Fixture snapshot · 2026-10-01 10:42 UTC</span>
+          </div>
+
+          <div class="unavailable-panel" id="operations-unavailable" data-live-only hidden>
+            <h3>Live telemetry unavailable</h3>
+            <p>Call metrics and service events are not connected. Fleet instance inventory is maintained below when signed in.</p>
+          </div>
+
+          <div class="panel table-panel" id="fleet-live-panel" data-live-only hidden>
+            <div class="table-toolbar">
+              <div class="table-heading">
+                <h3>Fleet inventory</h3>
+                <span class="table-count" id="fleet-result-count">0 entries</span>
+              </div>
+              <div class="filter-group">
+                <label class="field-compact" for="fleet-search">
+                  <span>Filter instances</span>
+                  <input id="fleet-search" type="search" placeholder="Instance ID, notify URL, health URL" autocomplete="off" />
+                </label>
+                <label class="field-compact" for="fleet-state-filter">
+                  <span>State</span>
+                  <select id="fleet-state-filter">
+                    <option value="all">All states</option>
+                    <option value="enabled">Enabled</option>
+                    <option value="disabled">Disabled</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div class="table-scroll" tabindex="0" aria-label="Fleet instance inventory; scroll horizontally if needed">
+              <table>
+                <caption class="sr-only">Registered AS fleet instances</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Instance</th>
+                    <th scope="col">Use case</th>
+                    <th scope="col">Notify URL</th>
+                    <th scope="col">Health URL</th>
+                    <th scope="col">State</th>
+                    <th scope="col">Revision</th>
+                    <th scope="col"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody id="fleet-table-body"></tbody>
+              </table>
+            </div>
+            <p class="form-note" id="fleet-live-note">Changes write directly to fleet inventory. Approver or admin role required.</p>
+          </div>
+
+          <dl class="metric-strip" aria-label="Fixture metric summary" data-preview-only>
+            <div class="metric-item metric-green">
+              <dt>AS instances</dt>
+              <dd>4 <span>/ 4 healthy</span></dd>
+              <small>Fixture state</small>
+            </div>
+            <div class="metric-item metric-blue">
+              <dt>Active calls</dt>
+              <dd>1,284</dd>
+              <small>Across fixture instances</small>
+            </div>
+            <div class="metric-item metric-amber">
+              <dt>Ingress rate</dt>
+              <dd>37.8 <span>CPS</span></dd>
+              <small>Fixture sample, not live</small>
+            </div>
+            <div class="metric-item metric-coral">
+              <dt>Pending approvals</dt>
+              <dd id="operations-pending-total">0</dd>
+              <small>Local preview queue</small>
+            </div>
+          </dl>
+
+          <div class="operations-grid" data-preview-only>
+            <section class="panel table-panel" aria-labelledby="instance-heading">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">FIXTURE DATA</p>
+                  <h3 id="instance-heading">AS instances</h3>
+                </div>
+                <span class="status-badge status-healthy">4 healthy</span>
+              </div>
+              <div class="table-scroll">
+                <table>
+                  <caption class="sr-only">Fixture application server instances</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Instance</th>
+                      <th scope="col">Zone</th>
+                      <th scope="col">Active calls</th>
+                      <th scope="col">State</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td class="mono">as-01</td><td>zone-a</td><td>318</td><td><span class="status-badge status-healthy">Healthy</span></td></tr>
+                    <tr><td class="mono">as-02</td><td>zone-a</td><td>331</td><td><span class="status-badge status-healthy">Healthy</span></td></tr>
+                    <tr><td class="mono">as-03</td><td>zone-b</td><td>320</td><td><span class="status-badge status-healthy">Healthy</span></td></tr>
+                    <tr><td class="mono">as-04</td><td>zone-b</td><td>315</td><td><span class="status-badge status-healthy">Healthy</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel event-panel" aria-labelledby="event-heading">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">FIXTURE DATA</p>
+                  <h3 id="event-heading">Recent service events</h3>
+                </div>
+              </div>
+              <ul class="event-list">
+                <li><span class="event-time">10:41:52</span><span class="event-marker event-ok" aria-hidden="true"></span><span>Readiness check passed <small>as-03 · fixture</small></span></li>
+                <li><span class="event-time">10:40:17</span><span class="event-marker event-warn" aria-hidden="true"></span><span>Call setup latency elevated <small>zone-b · fixture</small></span></li>
+                <li><span class="event-time">10:38:06</span><span class="event-marker event-ok" aria-hidden="true"></span><span>Rule version loaded <small>v18 · fixture</small></span></li>
+              </ul>
+            </section>
+          </div>
+
+          <p class="integrity-note" data-preview-only><strong>No live telemetry or audit sink.</strong> Metrics and events above are representative fixture data. Preview actions are not persisted or attributed to an authenticated operator.</p>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast-region" id="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <dialog class="modal login-modal" id="login-dialog" aria-labelledby="login-title">
+      <form class="modal-form" id="login-form">
+        <header class="modal-header">
+          <div>
+            <p class="eyebrow">OPERATOR SESSION</p>
+            <h2 id="login-title">Sign in</h2>
+          </div>
+          <button class="button button-secondary" type="button" data-close-dialog>Close</button>
+        </header>
+        <div class="form-grid">
+          <label class="form-field form-span-two" for="login-user-id">
+            <span>User ID</span>
+            <input id="login-user-id" name="user_id" type="text" autocomplete="username" required />
+          </label>
+          <label class="form-field form-span-two" for="login-password">
+            <span>Password</span>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+          </label>
+        </div>
+        <p class="form-note" id="login-error" role="status" aria-live="polite" hidden></p>
+        <footer class="modal-actions">
+          <button class="button button-secondary" type="button" data-close-dialog>Cancel</button>
+          <button class="button button-primary" id="login-submit" type="submit">Sign in</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog class="modal" id="rule-dialog" aria-labelledby="rule-dialog-title">
+      <form id="rule-form" class="modal-form">
+        <header class="modal-header">
+          <div>
+            <p class="eyebrow">RULE CHANGE</p>
+            <h2 id="rule-dialog-title">New rule</h2>
+          </div>
+          <button class="button button-secondary" type="button" data-close-dialog>Close</button>
+        </header>
+        <div class="form-grid">
+          <label class="form-field form-span-two" for="rule-id" id="rule-id-field" hidden>
+            <span>Rule ID</span>
+            <input id="rule-id" name="ruleId" type="text" maxlength="256" autocomplete="off" />
+          </label>
+          <label class="form-field form-span-two" for="rule-name">
+            <span>Name</span>
+            <input id="rule-name" name="name" type="text" maxlength="80" required />
+          </label>
+          <label class="form-field" for="rule-match-field">
+            <span>Match field</span>
+            <select id="rule-match-field" name="matchField" required>
+              <option value="Called party">Called party</option>
+              <option value="Calling party">Calling party</option>
+            </select>
+          </label>
+          <label class="form-field" for="rule-match-type">
+            <span>Match pattern</span>
+            <select id="rule-match-type" name="matchType" required>
+              <option value="Prefix">Prefix</option>
+              <option value="Regex">Regular expression</option>
+            </select>
+          </label>
+          <label class="form-field form-span-two" for="rule-match-value">
+            <span>Match value</span>
+            <input id="rule-match-value" name="matchValue" type="text" maxlength="160" required />
+          </label>
+          <label class="form-field" for="rule-target">
+            <span>Target service</span>
+            <select id="rule-target" name="target" required>
+              <option value="Translation">Translation</option>
+              <option value="Anti-fraud">Anti-fraud</option>
+              <option value="Routing">Routing</option>
+              <option value="Blocking">Blocking</option>
+              <option value="Default">Default</option>
+            </select>
+          </label>
+          <label class="form-field" for="rule-target-detail">
+            <span>Target detail</span>
+            <input id="rule-target-detail" name="targetDetail" type="text" maxlength="120" required />
+          </label>
+          <label class="check-field form-span-two" for="rule-enabled">
+            <input id="rule-enabled" name="enabled" type="checkbox" checked />
+            <span>Enabled when approved</span>
+          </label>
+        </div>
+        <p class="form-note" data-preview-only>Submitting creates a local change order. The active rule changes only after approval in this preview.</p>
+        <p class="form-note" data-live-only hidden>Submitting proposes a draft change order on the server. Only called-party prefix rules are guaranteed to compile at activation today; other combinations may draft but fail later.</p>
+        <footer class="modal-actions">
+          <button class="button button-secondary" type="button" data-close-dialog>Cancel</button>
+          <button class="button button-primary" id="rule-form-submit" type="submit">Queue for approval</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog class="modal" id="instance-dialog" aria-labelledby="instance-dialog-title">
+      <form id="instance-form" class="modal-form">
+        <header class="modal-header">
+          <div>
+            <p class="eyebrow">FLEET INVENTORY</p>
+            <h2 id="instance-dialog-title">New instance</h2>
+          </div>
+          <button class="button button-secondary" type="button" data-close-dialog>Close</button>
+        </header>
+        <div class="form-grid">
+          <label class="form-field form-span-two" for="instance-id-field" id="instance-id-row" hidden>
+            <span>Instance ID</span>
+            <input id="instance-id-field" name="instanceId" type="text" maxlength="256" autocomplete="off" />
+          </label>
+          <label class="form-field" for="instance-use-case">
+            <span>Use case</span>
+            <select id="instance-use-case" name="useCase" required>
+              <option value="translation">Translation</option>
+              <option value="anti-fraud">Anti-fraud</option>
+            </select>
+          </label>
+          <label class="check-field" for="instance-enabled">
+            <input id="instance-enabled" name="enabled" type="checkbox" checked />
+            <span>Enabled for distribution</span>
+          </label>
+          <label class="form-field form-span-two" for="instance-notify-url">
+            <span>Notify URL</span>
+            <input id="instance-notify-url" name="notifyUrl" type="url" maxlength="2048" placeholder="https://as.example/notify" />
+          </label>
+          <label class="form-field form-span-two" for="instance-health-url">
+            <span>Health URL</span>
+            <input id="instance-health-url" name="healthUrl" type="url" maxlength="2048" placeholder="https://as.example/health" />
+          </label>
+        </div>
+        <p class="form-note" data-live-only hidden>Leave URL fields empty when an instance has no endpoint yet.</p>
+        <footer class="modal-actions">
+          <button class="button button-secondary" type="button" data-close-dialog>Cancel</button>
+          <button class="button button-primary" id="instance-form-submit" type="submit">Save instance</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog class="modal review-modal" id="review-dialog" aria-labelledby="review-dialog-title">
+      <div class="modal-form">
+        <header class="modal-header">
+          <div>
+            <p class="eyebrow">CHANGE ORDER REVIEW</p>
+            <h2 id="review-dialog-title">Review request</h2>
+          </div>
+          <button class="button button-secondary" type="button" data-close-dialog>Close</button>
+        </header>
+        <div class="review-meta" id="review-meta"></div>
+        <div class="review-comparison">
+          <section>
+            <h3>Current</h3>
+            <div class="rule-detail" id="review-current"></div>
+          </section>
+          <section>
+            <h3>Proposed</h3>
+            <div class="rule-detail" id="review-proposed"></div>
+          </section>
+        </div>
+        <p class="review-status" id="review-status" role="status"></p>
+        <section class="review-distribution panel" id="review-distribution" data-live-only hidden>
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">DISTRIBUTION</p>
+              <h3>Fleet rollout</h3>
+            </div>
+          </div>
+          <p class="form-hint" id="distribution-hint">Approved changes activate only after distribution completes and health checks pass.</p>
+          <div id="distribution-start-panel">
+            <label class="form-field" for="distribution-version">
+              <span>Plan version (integer)</span>
+              <input id="distribution-version" type="number" min="1" step="1" value="1" required />
+            </label>
+            <label class="form-field" for="distribution-batch-mode">
+              <span>Batch layout</span>
+              <select id="distribution-batch-mode">
+                <option value="single">All enabled instances in one batch</option>
+                <option value="per-instance">One instance per batch</option>
+              </select>
+            </label>
+            <button class="button button-primary" type="button" id="distribution-start">Start distribution</button>
+          </div>
+          <div id="distribution-active-panel" hidden>
+            <dl class="distribution-summary" id="distribution-summary"></dl>
+            <div class="modal-actions">
+              <button class="button button-primary" type="button" id="distribution-report-batch">Report current batch healthy</button>
+              <button class="button button-secondary" type="button" id="distribution-show-rollback">Rollback…</button>
+            </div>
+            <form class="reject-form" id="distribution-rollback-form" hidden>
+              <label class="form-field" for="distribution-rollback-reason">
+                <span>Rollback reason <span class="required-note">Required</span></span>
+                <textarea id="distribution-rollback-reason" rows="2" maxlength="500" required></textarea>
+              </label>
+              <button class="button button-danger" type="submit">Confirm rollback</button>
+            </form>
+          </div>
+          <p class="form-hint" id="distribution-empty-instances" hidden>No enabled fleet instances. Register instances under Operations first.</p>
+        </section>
+        <div class="review-actions" id="review-actions">
+          <button class="button button-secondary" id="show-reject-form" type="button">Reject…</button>
+          <button class="button button-primary" id="approve-change" type="button">Approve change</button>
+        </div>
+        <form class="reject-form" id="reject-form" hidden>
+          <label class="form-field" for="reject-reason">
+            <span>Reason for rejection <span class="required-note">Required</span></span>
+            <textarea id="reject-reason" name="reason" rows="3" maxlength="500" required></textarea>
+          </label>
+          <div class="modal-actions">
+            <button class="button button-secondary" id="cancel-rejection" type="button">Cancel</button>
+            <button class="button button-danger" type="submit">Confirm rejection</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+  </body>
+</html>

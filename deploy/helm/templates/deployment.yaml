@@ -1,0 +1,257 @@
+# Inhouse-IMS-AS — Copyright 2026 Dolan Shu <dolan.d.shu@gmail.com>, Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+{{/*
+One Deployment per use case: one use case = one process = one Deployment
+(ADR-0002). The list to iterate is .Values.useCases; a use case with
+enabled: false renders nothing at all.
+
+Capacity: this template never encodes a capacity assumption. When
+`useCases[].replicaCount` is null it renders `replicas: 1` — a rendering
+fallback so the manifest is valid, explicitly NOT a conclusion about how much
+traffic one Pod carries. Those numbers come from M6 (O1, docs/plan.md §5.1).
+*/}}
+{{- if and $.Values.tls.enabled (not $.Values.tls.secretName) }}
+{{- fail "tls.enabled=true requires tls.secretName (customer PKI Secret with tls.crt/tls.key/ca.crt). Set tls.secretName, or tls.enabled=false for plaintext testbed only. See ADR-0016" -}}
+{{- end }}
+{{- if and (not $.Values.sip.peerAllowlist) (not $.Values.sip.allowEmptyAllowlistForTest) }}
+{{- fail "sip.peerAllowlist is empty: fail-closed per ADR-0016 (anything able to impersonate the S-SBC could inject calls). Set sip.peerAllowlist to the operator S-SBC CIDRs, or sip.allowEmptyAllowlistForTest=true for testbed only. See ADR-0016" -}}
+{{- end }}
+{{- range $uc := .Values.useCases }}
+{{- if $uc.enabled }}
+{{- $ctx := dict "Release" $.Release "Chart" $.Chart "Values" $.Values "useCase" $uc.name }}
+{{- $hasAutoscaleTarget := or $.Values.autoscaling.targetCPUUtilizationPercentage $.Values.autoscaling.targetMemoryUtilizationPercentage (and $.Values.autoscaling.customMetric.name $.Values.autoscaling.customMetric.targetValue) }}
+{{- $renderHpa := and $.Values.autoscaling.enabled $hasAutoscaleTarget }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "as.fullname" $ }}-{{ $uc.name }}
+  namespace: {{ include "as.namespace" $ }}
+  labels:
+    {{- include "as.useCaseLabels" $ctx | nindent 4 }}
+spec:
+  {{- if not $renderHpa }}
+  # PLACEHOLDER: 1 is a rendering fallback for a null replicaCount, not a
+  # capacity conclusion. The HPA owns this field once autoscaling is enabled and
+  # has real thresholds (M6 / O1).
+  replicas: {{ $uc.replicaCount | default 1 }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "as.useCaseSelectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "as.useCaseLabels" $ctx | nindent 8 }}
+      annotations:
+        # Rolls the Pods when the ConfigMap changes without a new image.
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") $ | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "as.fullname" $ }}
+      # ISSU is draining, not state migration (ADR-0009): the process stops
+      # accepting new calls and waits for active_calls to reach zero. This
+      # window bounds that wait before SIGKILL; it is a timeout, not a capacity
+      # figure.
+      terminationGracePeriodSeconds: {{ $.Values.draining.terminationGracePeriodSeconds }}
+      containers:
+        - name: {{ $uc.name }}
+          image: {{ include "as.image" $ | quote }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          ports:
+            - name: sip-udp
+              containerPort: {{ $.Values.sip.port }}
+              protocol: UDP
+            - name: sip-tcp
+              containerPort: {{ $.Values.sip.port }}
+              protocol: TCP
+            - name: sip-tls
+              containerPort: {{ $.Values.sip.tlsPort }}
+              protocol: TCP
+            - name: health-http
+              containerPort: {{ $.Values.health.port }}
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: {{ include "as.fullname" $ }}-config
+          env:
+            # Explicit `env` entries win over `envFrom`, and Kubernetes expands
+            # $(VAR) only for variables defined earlier in this list — so the
+            # credentials are declared before CONFIG_DB_URL is composed.
+            - name: CONFIG_DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "as.postgresSecretName" $ }}
+                  key: CONFIG_DB_USER
+                  optional: true
+            - name: CONFIG_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "as.postgresSecretName" $ }}
+                  key: CONFIG_DB_PASSWORD
+                  optional: true
+            # Assembled here so that no password is ever stored in a ConfigMap.
+            - name: CONFIG_DB_URL
+              value: {{ printf "postgresql://$(CONFIG_DB_USER):$(CONFIG_DB_PASSWORD)@%s:%v/%s" (include "as.postgres.host" $) $.Values.postgres.port (include "as.postgres.database" $) | quote }}
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "as.postgresSecretName" $ }}
+                  key: REDIS_PASSWORD
+                  optional: true
+            # Per-use-case service name for the OTLP exporter (ADR-0005).
+            - name: OTEL_SERVICE_NAME
+              value: {{ printf "%s-%s" (include "as.fullname" $) $uc.name | quote }}
+            - name: AS_USE_CASE
+              value: {{ $uc.name | quote }}
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            {{- if $.Values.sip.advertisedAddress }}
+            # Operator-given advertised address wins over the Pod IP form
+            # (NodePort/LB production form; see values.yaml sip.advertisedAddress).
+            - name: AS_SIP_ADVERTISED_ADDRESS
+              value: {{ $.Values.sip.advertisedAddress | quote }}
+            {{- else if $.Values.sip.advertisePodIp }}
+            # In-cluster Pod-to-Pod form: advertise the Pod IP in SDP/Contact.
+            # POD_IP is declared BEFORE AS_SIP_ADVERTISED_ADDRESS because
+            # Kubernetes expands $(VAR) only from entries earlier in this list.
+            # Fixes the D6 remote baseline (2026-11-04) CrashLoopBackOff root
+            # cause: with AS_SIP_BIND_ADDRESS=0.0.0.0 the process fails closed
+            # without AS_SIP_ADVERTISED_ADDRESS
+            # (src/platform/src/as_platform/runtime/transport_env.py).
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: AS_SIP_ADVERTISED_ADDRESS
+              value: "$(POD_IP):{{ $.Values.sip.port }}"
+            {{- else }}
+            # Neither sip.advertisedAddress nor sip.advertisePodIp set: neither
+            # key renders, and the process keeps its fail-closed startup error
+            # (transport_env.py) — the chart does not mask a misconfiguration.
+            {{- end }}
+            {{- if $.Values.trace.enabled }}
+            # Call-trace capture (REQ-F-13; ADR-0028, lld.md §6.1). The store
+            # DSN needs no extra wiring: CONFIG_DB_URL above is the trace DSN
+            # (the AS pods already receive it; the trace store is its first
+            # reader). Disabled renders none of these keys, and the process
+            # fails closed: no capture, no trace connection (ADR-0020).
+            - name: AS_CALL_TRACE_ENABLED
+              value: "true"
+            - name: AS_TRACE_RETENTION_DAYS
+              value: {{ $.Values.trace.retentionDays | quote }}
+            - name: AS_TRACE_CLEANUP_INTERVAL_SECONDS
+              value: {{ $.Values.trace.cleanupIntervalSeconds | quote }}
+            - name: AS_TRACE_ABANDONED_AFTER_SECONDS
+              value: {{ $.Values.trace.abandonedAfterSeconds | quote }}
+            {{- end }}
+            {{- if $uc.simulatedActiveCalls }}
+            - name: AS_M5_SIMULATED_ACTIVE_CALLS
+              value: {{ $uc.simulatedActiveCalls | quote }}
+            {{- end }}
+            {{- if $.Values.m5.probeSipStatusCode }}
+            - name: AS_M5_PROBE_SIP_STATUS
+              value: {{ $.Values.m5.probeSipStatusCode | quote }}
+            {{- end }}
+          {{- with $uc.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- if $.Values.probes.startup.enabled }}
+          startupProbe:
+            httpGet:
+              path: {{ $.Values.probes.startup.httpPath | quote }}
+              port: {{ $.Values.probes.startup.portName }}
+            initialDelaySeconds: {{ $.Values.probes.startup.initialDelaySeconds }}
+            periodSeconds: {{ $.Values.probes.startup.periodSeconds }}
+            timeoutSeconds: {{ $.Values.probes.startup.timeoutSeconds }}
+            failureThreshold: {{ $.Values.probes.startup.failureThreshold }}
+          {{- end }}
+          {{- if $.Values.probes.liveness.enabled }}
+          livenessProbe:
+            httpGet:
+              path: {{ $.Values.probes.liveness.httpPath | quote }}
+              port: {{ $.Values.probes.liveness.portName }}
+            initialDelaySeconds: {{ $.Values.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ $.Values.probes.liveness.periodSeconds }}
+            timeoutSeconds: {{ $.Values.probes.liveness.timeoutSeconds }}
+            failureThreshold: {{ $.Values.probes.liveness.failureThreshold }}
+          {{- end }}
+          {{- if $.Values.probes.readiness.enabled }}
+          readinessProbe:
+            httpGet:
+              path: {{ $.Values.probes.readiness.httpPath | quote }}
+              port: {{ $.Values.probes.readiness.portName }}
+            initialDelaySeconds: {{ $.Values.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ $.Values.probes.readiness.periodSeconds }}
+            timeoutSeconds: {{ $.Values.probes.readiness.timeoutSeconds }}
+            failureThreshold: {{ $.Values.probes.readiness.failureThreshold }}
+            successThreshold: {{ $.Values.probes.readiness.successThreshold }}
+          {{- end }}
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - /bin/sh
+                  - -c
+                  # Gives the Endpoint removal time to propagate before the
+                  # process stops accepting new calls (ADR-0009). The draining
+                  # wait itself is done by the process shell.
+                  - "sleep {{ $.Values.draining.preStopSleepSeconds }}"
+          {{- $mountTls := and $.Values.tls.enabled $.Values.tls.secretName }}
+          {{- $bundleConfigMap := $.Values.runtime.bundleConfigMap | default "" }}
+          {{- if or $mountTls $bundleConfigMap }}
+          volumeMounts:
+            {{- if $mountTls }}
+            # Mounted (not baked into the image): rotating the Secret updates
+            # these files in place and the process reloads them hot. A restart
+            # for a certificate change would drop in-flight calls (ADR-0016).
+            - name: tls-certs
+              mountPath: /etc/as/tls
+              readOnly: true
+            {{- end }}
+            {{- if $bundleConfigMap }}
+            - name: runtime-bundle
+              mountPath: /etc/as/bundle
+              readOnly: true
+            {{- end }}
+          {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+      {{- if or $mountTls $bundleConfigMap }}
+      volumes:
+        {{- if $mountTls }}
+        - name: tls-certs
+          secret:
+            secretName: {{ $.Values.tls.secretName }}
+            # Group-readable so the non-root runtime (fsGroup below) can load
+            # the chain. 0440 is not world-readable.
+            defaultMode: 0440
+        {{- end }}
+        {{- if $bundleConfigMap }}
+        - name: runtime-bundle
+          configMap:
+            name: {{ $bundleConfigMap | quote }}
+            defaultMode: 0444
+        {{- end }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+{{- end }}
+{{- end }}

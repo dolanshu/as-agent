@@ -1,0 +1,44 @@
+# Inhouse-IMS-AS — Copyright 2026 Dolan Shu <dolan.d.shu@gmail.com>, Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+{{/*
+PodDisruptionBudget, one per enabled use case: voluntary disruptions (node
+drain, cluster upgrade) must not take the whole use case down at once
+(ADR-0009, REQ-NF-9).
+
+GUARD: `podDisruptionBudget.minAvailable` has no default. When it is null this
+file renders NOTHING — an availability floor invented here would be read as a
+decision nobody made. Set it per customer SLA (integer or percentage string);
+it is related to the unresolved O5 (N+1 vs N+M).
+*/}}
+{{- if .Values.podDisruptionBudget.minAvailable }}
+{{- range $uc := .Values.useCases }}
+{{- if $uc.enabled }}
+{{- $ctx := dict "Release" $.Release "Chart" $.Chart "Values" $.Values "useCase" $uc.name }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "as.fullname" $ }}-{{ $uc.name }}
+  namespace: {{ include "as.namespace" $ }}
+  labels:
+    {{- include "as.useCaseLabels" $ctx | nindent 4 }}
+spec:
+  # Integer (2) or percentage string ("50%") as accepted by the policy/v1 API.
+  # An availability floor, not a capacity figure.
+  minAvailable: {{ $.Values.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "as.useCaseSelectorLabels" $ctx | nindent 6 }}
+{{- end }}
+{{- end }}
+{{- end }}

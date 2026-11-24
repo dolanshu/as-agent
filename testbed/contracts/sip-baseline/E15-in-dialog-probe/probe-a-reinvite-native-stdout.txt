@@ -1,0 +1,4 @@
+RESIP_RUNTIME_LISTENING address=127.0.0.1 advertised=127.0.0.1 udp_port=47574
+RESIP_RUNTIME_UAC_INVITE_SENT outgoing_call_id=YoeDFh0aQoYGk_yWA4Ntow.. inbound_call_id=e15-in-dialog-probe-reinvite-2ba61646449f43eda0ee6c52e8fbc530@127.0.0.1 route_uri=sip:+15559990002@127.0.0.1:46292;transport=udp
+RESIP_RUNTIME_UAC_NEW_SESSION outgoing_call_id=YoeDFh0aQoYGk_yWA4Ntow..
+RESIP_RUNTIME_UAS_ANSWER_RELAYED outgoing_call_id=YoeDFh0aQoYGk_yWA4Ntow..

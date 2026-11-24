@@ -1,0 +1,370 @@
+# Inhouse-IMS-AS — Copyright 2026 Dolan Shu <dolan.d.shu@gmail.com>, Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+# Alert rules for the 3rdparty-as (REQ-NF-14).
+#
+# Loaded by Prometheus via `rule_files:` (see README.md in this directory), or
+# converted into a PrometheusRule CR by kube-prometheus-stack. The file is plain
+# Prometheus rule format — no Helm templating — so it can be validated with a
+# YAML parser and linted with `promtool check rules`.
+#
+# SCOPE: ratios, relative changes and state conditions only.
+# There is deliberately NO capacity alert here (no CPS ceiling, no concurrent
+# session ceiling): O1 — the capacity target — is measured in M6, and
+# AGENT.md §2 / §6 forbid publishing a capacity figure before that. Do not read
+# any number in this file as the answer to O1. Capacity alerts are added after
+# M6, from the measurement, in a separate group.
+#
+# Every rule is annotated with why its threshold is not a capacity figure.
+#
+# Metric names follow the naming contract in README.md; they are exported by the
+# OTel metrics of ADR-0005 / REQ-NF-13. `$AS_NAMESPACE` is a placeholder
+# substituted at load time (README.md §"Loading").
+#
+# ADDED 2026-10-10 (delivery 2.2, alert hardening). Two groups were appended;
+# the five original rules in `as.call-path` above are byte-for-byte unchanged.
+#
+#   as.runtime  — ASPodNotReady, ASDeploymentReplicasUnavailable,
+#                 ASDownscaleBlocked
+#   as.platform — ASStatefulSetUnavailable, ASServiceEndpointsAbsent
+#
+# Why these and only these:
+#
+#   * Three of the five new rules read kube-state-metrics series (pod readiness,
+#     Deployment available replicas, StatefulSet ready replicas, Endpoint
+#     addresses). That source is cluster-provided, not invented here, and
+#     `ASRestartLoop` already depends on it — so these rules inherit exactly the
+#     same single prerequisite ("the cluster runs kube-state-metrics") and add no
+#     new assumption about the AS itself.
+#   * Two of the five read `as_*` metrics that this repository really exports
+#     AND really writes from a production code path. `as_active_calls` and
+#     `as_downscale_removable` are written unconditionally every 15s by the
+#     metrics loop in `src/platform/src/as_platform/__main__.py`
+#     (`_start_metrics_loop`), with no dependency on OTLP being configured.
+#     `as_downscale_removable` had a writer but no reader; ADR-0010 makes it a
+#     genuine operational signal (a drain that never completes), so it now has
+#     one rule.
+#   * Nothing else was added, on purpose. Every candidate that failed the
+#     "is there a producer?" test stays out of this file and is listed with its
+#     blocking condition in README.md §"Deferred alerts". In particular: no rule
+#     was written for latency, ISC timeouts, session leak, TLS certificate
+#     expiry, or rule-hit rate, because no such metric is exported anywhere in
+#     this repository (`MetricKind` is COUNTER/GAUGE only — there is no
+#     histogram), and README.md forbids PromQL for metrics that are not emitted.
+#
+# STILL NO CAPACITY ALERT, and the reason is unchanged: O1 is measured in M6, and
+# AGENT.md §2 / §6 forbid publishing a capacity figure before that. Every
+# threshold below remains a ratio, a relative change, a fixed-window count, or a
+# binary state condition. `as.capacity` does not exist yet and is not
+# pre-declared here.
+#
+# KNOWN WIRING GAP (not fixed by this change, stated so nobody reads the rules
+# below as "already firing"): the AS Pod template carries NO
+# `prometheus.io/scrape` annotation and this chart contains no ServiceMonitor
+# and no PodMonitor. Until one of those is added, a standard deployment has a
+# working `/metrics` endpoint that no scraper is wired to, so the `as_*` rules
+# have no data. See README.md §"Scrape wiring status". Do not read this file as
+# an acceptance record.
+#
+# 2026-10-30 (E10-0 / E10-1): every rule was re-checked against disk; the fact
+# review record is docs/handoff/2026-10-30-e10-alert-rule-review.md. It
+# supersedes the older M5D-1 description ("6 dead rules / 4 non-existent
+# metrics / a clamp_min arithmetic error / a `> 0` telemetry threshold"), none
+# of which matches disk — all five `as_*` metrics referenced here are defined
+# in telemetry/metrics.py:46-51, `clamp_min` here is the valid
+# `clamp_min(vector, scalar)` form, and the telemetry threshold is `>= 50`.
+#
+# Two expression / threshold-semantics defects were real and are fixed below:
+#   * ASDownscaleBlocked — the comparison chain yielded a constant 0, so `== 1`
+#     was never true and the rule could never fire (fixed with `bool`).
+#   * ASActiveCallsSurge — with a zero trailing average, `1.3 * 0 = 0`, so the
+#     first call after an idle period alerted (fixed with a non-zero baseline
+#     precondition).
+# Three rules stay silent for reasons that PromQL alone cannot fix, and are
+# recorded rather than dressed up: ASCallStateStoreUnavailable is written only
+# under a configuration production does not set, ASTelemetryDropped is
+# incremented only when a drop actually happens (which the default NoOpExporter
+# deployment never produces), and ASHighErrorRatio reads a counter with no
+# production writer yet.
+# None of that is touched here: X1 scrape wiring is an external dependency and
+# is out of scope (next-release-v1.1-plan.md §2 / §9).
+#
+# X1 DEPENDENCY (annotated 2026-11-03, D2 rule audit — see
+# docs/handoff/2026-11-03-alert-rule-audit.md): the as_* rules in this file
+# (ASHighErrorRatio, ASTelemetryDropped, ASCallStateStoreUnavailable,
+# ASActiveCallsSurge, ASDownscaleBlocked) have NO data source until X1 scrape
+# wiring lands. X1 is an EXTERNAL HARD DEPENDENCY and is currently halted
+# (next-release-v1.1-plan.md §2 / §9); this file deliberately ships NO scrape
+# configuration of its own (no prometheus.io/scrape annotation, no
+# ServiceMonitor, no PodMonitor). Do not treat these rules as live until X1 is
+# wired.
+groups:
+  - name: as.call-path
+    rules:
+      - alert: ASHighErrorRatio
+        expr: |
+          (
+            sum(increase(as_sip_responses_total{status_class="5xx"}[5m]))
+              +
+            sum(increase(as_sip_responses_total{status_class="4xx",status_code!="487"}[5m]))
+          )
+            / clamp_min(sum(increase(as_sip_responses_total[5m])), 1)
+          > 0.01
+        for: 10m
+        labels:
+          severity: warning
+          component: signalling
+        annotations:
+          summary: "AS failure ratio above 1% for 10 minutes"
+          description: >-
+            More than 1% of SIP responses are 5xx, or 4xx other than 487
+            (487 = caller cancelled, which is normal behaviour and excluded).
+            This threshold is a RATIO, not a capacity figure: it says nothing
+            about how many calls per second the system can carry. That question
+            is O1, answered by the M6 measurement — nothing here replaces it.
+            Check the decision modules, the Redis state store and the S-SBC
+            link before assuming a capacity problem.
+            2026-10-30 (E10-0): as_sip_responses_total still has NO production
+            writer — respond_with_metrics / record_terminal_decision_response
+            are only exercised by tests, and the one-shot probe
+            AS_M5_PROBE_SIP_STATUS is not set on-prem. This rule is therefore
+            silent for a second reason on top of the X1 scrape gap: there is
+            nothing to scrape yet. Not fixed here (M7 instrumentation).
+
+      - alert: ASTelemetryDropped
+        expr: |
+          sum(increase(as_telemetry_dropped_total[15m])) >= 50
+        for: 15m
+        labels:
+          severity: warning
+          component: observability
+        annotations:
+          summary: "Telemetry export queue is dropping events"
+          description: >-
+            The bounded export queue discarded at least 50 events in 15 minutes
+            (`as_telemetry_dropped_total`, ADR-0005). Losing telemetry is by
+            design acceptable — back pressure on the call path is not — but
+            sustained drops usually mean the OTLP backend is unreachable or too
+            slow. The threshold is an event COUNT over a window, not a capacity
+            figure; O1 / M6 is untouched by it.
+            2026-10-30 (E10-0): as_telemetry_dropped_total is written only when
+            the sink is a BoundedQueueSink, which main() only creates when
+            OTEL_EXPORTER_OTLP_ENDPOINT is set (chart default: null). Under the
+            default deployment the series is ABSENT, not zero, so this rule is
+            silent — silence here does not mean "no drops were observed".
+            Recorded honestly, not fixed (a real exporter needs a requirement
+            and an ADR).
+
+      - alert: ASRestartLoop
+        expr: |
+          sum by (pod) (
+            increase(kube_pod_container_status_restarts_total{namespace=~"$AS_NAMESPACE"}[1m])
+          ) > 3
+        for: 0m
+        labels:
+          severity: critical
+          component: runtime
+        annotations:
+          summary: "AS container restarted more than 3 times in 1 minute"
+          description: >-
+            A container is crash-looping. This is a restart COUNT over a fixed
+            window — a liveness signal, not a capacity figure. It does not
+            imply the system was overloaded; check the previous logs and the
+            last config version before drawing that conclusion. O1 / M6
+            measures capacity; this rule only says the process is unhealthy.
+
+      - alert: ASCallStateStoreUnavailable
+        expr: |
+          min by (use_case) (as_state_store_available) == 0
+        for: 2m
+        labels:
+          severity: critical
+          component: state
+        annotations:
+          summary: "Redis state store unreachable for a use case"
+          description: >-
+            The Redis state store is unreachable. All session, dialog and
+            anti-fraud rate-window state lives there (ADR-0002 / ADR-0007), so
+            calls in flight cannot be maintained and new decisions lose their
+            counters. Binary availability STATE, not a capacity figure —
+            Redis being down says nothing about the CPS or concurrency target
+            (O1 / M6). Check Sentinel and the failover window (unresolved O5
+            and D3).
+            2026-10-30 (E10-0): as_state_store_available is written only when
+            REDIS_URL is non-empty, so when Redis is not configured the series
+            is ABSENT and `min(...) == 0` never holds. Silence therefore covers
+            both "Redis is fine" and "Redis is not configured"; PromQL alone
+            cannot separate them. Recorded honestly, not fixed — deciding what
+            "no Redis configured" should alert on is a product decision.
+
+      - alert: ASActiveCallsSurge
+        # 2026-10-30 (E10-1): the trailing-average precondition was added. With
+        # a zero baseline, `1.3 * 0 = 0`, so any single call after an idle
+        # period satisfied the comparison — the opposite of "traffic shape
+        # changed". The comparison itself is still purely relative.
+        expr: |
+          sum by (use_case) (as_active_calls)
+            > 1.3 * avg_over_time(sum by (use_case) (as_active_calls)[30m:1m])
+            and avg_over_time(sum by (use_case) (as_active_calls)[30m:1m]) > 0
+        for: 10m
+        labels:
+          severity: warning
+          component: signalling
+        annotations:
+          summary: "Active calls 30% above the trailing 30-minute average"
+          description: >-
+            A RELATIVE surge (REQ-NF-14): current active calls exceed 1.3x the
+            trailing 30-minute average per use case. Relative by construction —
+            there is no absolute call or session number in this rule, because
+            that number is O1 and is measured in M6. Treat this as "traffic
+            shape changed", investigate before it becomes a problem; do not use
+            it to infer a capacity limit.
+
+  # ---------------------------------------------------------------------------
+  # as.runtime — the lifecycle of the AS engine workloads themselves.
+  #
+  # Added 2026-10-10 (delivery 2.2). Two of the three rules below read
+  # kube-state-metrics, which is cluster-provided and already required by
+  # ASRestartLoop above; the third reads an `as_*` gauge this repository writes
+  # on every metrics tick. None of them states a capacity claim.
+  # ---------------------------------------------------------------------------
+  - name: as.runtime
+    rules:
+      - alert: ASPodNotReady
+        expr: |
+          max by (namespace, pod) (
+            kube_pod_status_ready{namespace=~"$AS_NAMESPACE",condition="true"}
+          ) == 0
+        for: 5m
+        labels:
+          severity: critical
+          component: runtime
+        annotations:
+          summary: "A Pod in the AS namespace has been not-ready for 5 minutes"
+          description: >-
+            The Pod's Ready condition has been false for 5 minutes. Readiness is
+            the AS process refusing new work: `/health/ready` answers 503 while
+            the shell is draining or shutting down (ADR-0009), so a Pod that
+            stays not-ready is either stuck draining or never became ready.
+            This is a binary READINESS STATE, not a capacity figure — it says
+            nothing about how many calls per second the system carries; that is
+            O1, measured in M6. Check `/health/ready` and the previous container
+            log before assuming a load problem.
+
+      - alert: ASDeploymentReplicasUnavailable
+        expr: |
+          (
+            kube_deployment_status_replicas_available{namespace=~"$AS_NAMESPACE"}
+              <
+            kube_deployment_spec_replicas{namespace=~"$AS_NAMESPACE"}
+          )
+        for: 10m
+        labels:
+          severity: warning
+          component: runtime
+        annotations:
+          summary: "A Deployment in the AS namespace has fewer available replicas than it wants"
+          description: >-
+            Available replicas are below the desired replica count of the same
+            Deployment for 10 minutes: pods exist but are not available (not
+            ready, or being replaced). This compares two integers the Kubernetes
+            API already publishes; it is a REPLICA AVAILABILITY STATE, not a
+            capacity figure, and it deliberately does not say how many replicas
+            the system SHOULD have — that count is O1 and comes from M6. Note
+            this selector is namespace-scoped, so it also covers the bundled
+            state-redis and config-service Deployments; use the `deployment`
+            label on the series to tell them apart.
+
+      - alert: ASDownscaleBlocked
+        # 2026-10-30 (E10-1): `bool` added to both comparisons. Without it a
+        # comparison returns the left-hand VALUE (here a constant 0), and `and`
+        # also returns the left vector, so the outer `== 1` was never true and
+        # this rule could never fire even with data. With `bool` the comparison
+        # yields 1 / 0 and `== 1` means "the combination exists".
+        expr: |
+          max by (pod, use_case) (
+            (as_downscale_removable == bool 0)
+              and on (pod, use_case) (as_active_calls == bool 0)
+          ) == 1
+        for: 30m
+        labels:
+          severity: warning
+          component: runtime
+        annotations:
+          summary: "An AS instance is not removable by the scale-down guard while carrying zero calls"
+          description: >-
+            `as_downscale_removable` is 0 and `as_active_calls` is 0 at the same
+            time, sustained for 30 minutes. The guard (ADR-0010) blocks removal
+            for exactly two reasons — the instance still carries calls, or it is
+            already draining — so this combination means the instance is stuck
+            draining: a rollout, a scale-down or a termination that never
+            completes, and in-flight calls are being held on a Pod that will not
+            go away. A binary GUARD STATE plus a zero count, not a capacity
+            figure; no CPS, concurrency or session target is implied, and O1 is
+            untouched. Cross-check with ASPodNotReady and `/health/ready`.
+
+  # ---------------------------------------------------------------------------
+  # as.platform — the bundled state stores and the config-service.
+  #
+  # Added 2026-10-10 (delivery 2.2). Both rules read kube-state-metrics series.
+  # They cover a different failure mode from ASCallStateStoreUnavailable above:
+  # that rule reports "AS cannot reach Redis", these report "the workload or its
+  # Service has no healthy backend at all", which is what an operator sees first
+  # when the Pod itself is gone.
+  # ---------------------------------------------------------------------------
+  - name: as.platform
+    rules:
+      - alert: ASStatefulSetUnavailable
+        expr: |
+          max by (namespace, statefulset) (
+            kube_statefulset_status_replicas_ready{namespace=~"$AS_NAMESPACE"}
+          ) < max by (namespace, statefulset) (
+            kube_statefulset_replicas{namespace=~"$AS_NAMESPACE"}
+          )
+        for: 5m
+        labels:
+          severity: critical
+          component: state
+        annotations:
+          summary: "A StatefulSet in the AS namespace has no ready replicas"
+          description: >-
+            A StatefulSet reports fewer ready replicas than it wants. In this
+            chart that is the governance PostgreSQL (ADR-0008), which holds the
+            configuration versions, change orders and the append-only audit
+            trail, so nothing can be approved or distributed while it is down.
+            A REPLICA READINESS STATE, not a capacity figure — the bundled store
+            is single-replica by design (HA is the customer's, and Redis HA is
+            still the open items O5 / D3); that design choice is not a statement
+            about how much traffic one replica carries, which is O1 / M6. Check
+            the StatefulSet's pod events and the last migration Job before
+            suspecting load.
+
+      - alert: ASServiceEndpointsAbsent
+        expr: |
+          sum by (namespace, service) (
+            kube_endpoint_address_available{namespace=~"$AS_NAMESPACE"}
+          ) == 0
+        for: 5m
+        labels:
+          severity: warning
+          component: state
+        annotations:
+          summary: "A Service in the AS namespace has no available endpoint address"
+          description: >-
+            A Service has zero available endpoint addresses for 5 minutes: its
+            selector matches no ready Pod, so clients of that Service cannot be
+            routed. In this chart it covers the state-redis and config-service
+            Services. This is a ROUTING STATE derived from ready endpoints, not a
+            capacity figure — it says the Service is empty, not that the system
+            is too busy, and it carries no CPS, concurrency or throughput number
+            (O1 / M6). Check whether the backing Pod is missing, not-ready or
+            simply being rolled, and compare with ASCallStateStoreUnavailable.

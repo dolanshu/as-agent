@@ -1,0 +1,10 @@
+BYE sip:+15551230001@127.0.0.1:51240 SIP/2.0
+To: <sip:+15551230001@127.0.0.1>;tag=s11-caller
+From: <sip:+15558675309@127.0.0.1>;tag=16736315
+Call-ID: s11-cancel-race-cancel-after-200-8e1395812a8b4cfe894562978194982f@127.0.0.1
+Contact: <sip:+15558675309@127.0.0.1:40431>
+CSeq: 2 BYE
+Max-Forwards: 70
+Via: SIP/2.0/UDP 127.0.0.1:40431;branch=z9hG4bK-524287-1---5b12a5ba2f591fd82ed2a2991;rport
+Content-Length: 0
+

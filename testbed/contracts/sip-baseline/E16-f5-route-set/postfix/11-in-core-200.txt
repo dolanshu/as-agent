@@ -1,0 +1,8 @@
+SIP/2.0 200 OK
+Via: SIP/2.0/UDP 127.0.0.1:47142;branch=z9hG4bK-524287-1---d7ae845f99276c871a73f24ac;rport
+From: <sip:as-runtime@127.0.0.1:47142>;tag=45706e98
+To: <sip:+15559990002@127.0.0.1:46969;transport=udp>;tag=s11-core-peer
+Call-ID: J7ATgYmr2gqCXeziac6ngw..
+CSeq: 2 BYE
+Content-Length: 0
+

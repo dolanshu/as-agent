@@ -1,0 +1,146 @@
+artifact: PASS-e19-1-call-end-wiring-2026-11-02.txt
+command: env -u LD_LIBRARY_PATH make m2-platform-resip-build; env -u LD_LIBRARY_PATH make gate-native; make gate; env -u LD_LIBRARY_PATH make test-e2e
+date: 2026-11-02T12:59:25+08:00
+host: WIN-03IB7NIEPF0 / Linux 6.18.54.1-microsoft-standard-WSL2 / repo 3b21009 branch R2612
+note: E19 batch (1) — D8 leg-terminated fact event (native onTerminated, per leg, RESIP_RUNTIME_LEG_TERMINATED) + E13 F-2 call-end wiring (Python _on_event -> notify_leg_terminated -> _emit_trace_call_end + controller drop). Numbers: gate-native = gate = 1368 passed / 1 skipped (the pre-existing S10 408 honest gap) / 0 failed (E15 baseline 1364 + 4 new unit cases); test-e2e 12 passed; the E19-specific cases (11 unit + 6 integration, incl. the new leg-terminated/call-end cases) = 17 passed. Executor: AI agent (writing subagent, E19 batch (1)).
+================================================================================
+$ env -u LD_LIBRARY_PATH make m2-platform-resip-build (exit 0)
+
+bash testbed/simulators/resip-probe/scripts/m2-native.sh build-platform-resip
+[m2-native] cmake configure platform resip_runtime -> /home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build
+[m2-native] cmake build platform _resip_runtime
+gmake[1]: Entering directory '/home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build'
+gmake[2]: Entering directory '/home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build'
+gmake[3]: Entering directory '/home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build'
+Consolidate compiler generated dependencies of target _resip_runtime
+gmake[3]: Leaving directory '/home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build'
+[100%] Built target _resip_runtime
+gmake[2]: Leaving directory '/home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build'
+gmake[1]: Leaving directory '/home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build'
+[m2-native] platform _resip_runtime OK: /home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build/_resip_runtime.cpython-310-x86_64-linux-gnu.so
+================================================================================
+$ env -u LD_LIBRARY_PATH make gate-native (exit 0; AS_REQUIRE_NATIVE_EXTENSIONS=1 make gate after the build above)
+
+bash testbed/simulators/resip-probe/scripts/m2-native.sh build-platform-resip
+[m2-native] cmake configure platform resip_runtime -> /home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build
+[m2-native] cmake build platform _resip_runtime
+gmake[1]: Entering directory '/home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build'
+gmake[2]: Entering directory '/home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build'
+gmake[3]: Entering directory '/home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build'
+Consolidate compiler generated dependencies of target _resip_runtime
+gmake[3]: Leaving directory '/home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build'
+[100%] Built target _resip_runtime
+gmake[2]: Leaving directory '/home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build'
+gmake[1]: Leaving directory '/home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build'
+[m2-native] platform _resip_runtime OK: /home/shudong/project/3rdparty-as/src/platform/native/resip_runtime/build/_resip_runtime.cpython-310-x86_64-linux-gnu.so
+AS_REQUIRE_NATIVE_EXTENSIONS=1 make gate
+make[1]: Entering directory '/home/shudong/project/3rdparty-as'
+/home/shudong/.local/bin/uv run ruff format --check .
+635 files already formatted
+/home/shudong/.local/bin/uv run ruff check .
+All checks passed!
+/home/shudong/.local/bin/uv run mypy
+Success: no issues found in 101 source files
+/home/shudong/.local/bin/uv run pytest -m "unit or contract" -q
+........................................................................ [  5%]
+........................................................................ [ 10%]
+........................................................................ [ 15%]
+........................................................................ [ 21%]
+........................................................................ [ 26%]
+........................................................................ [ 31%]
+........................................................................ [ 36%]
+............................................s........................... [ 42%]
+........................................................................ [ 47%]
+........................................................................ [ 52%]
+........................................................................ [ 57%]
+........................................................................ [ 63%]
+........................................................................ [ 68%]
+........................................................................ [ 73%]
+........................................................................ [ 78%]
+........................................................................ [ 84%]
+........................................................................ [ 89%]
+........................................................................ [ 94%]
+........................................................................ [ 99%]
+.                                                                        [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.10/site-packages/fastapi/testclient.py:1
+  /home/shudong/project/3rdparty-as/.venv/lib/python3.10/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+src/services/config-service/tests/test_api.py: 10 warnings
+  /home/shudong/project/3rdparty-as/.venv/lib/python3.10/site-packages/starlette/testclient.py:463: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] src/platform/tests/test_s10_non_2xx_branch_contract.py:261: no upstream final response captured for the 408 sub-case (observed gap; see the S10 README honest-gap section)
+1368 passed, 1 skipped, 267 deselected, 11 warnings in 10.64s
+make[1]: Leaving directory '/home/shudong/project/3rdparty-as'
+================================================================================
+$ make gate (exit 0)
+
+/home/shudong/.local/bin/uv run ruff format --check .
+635 files already formatted
+/home/shudong/.local/bin/uv run ruff check .
+All checks passed!
+/home/shudong/.local/bin/uv run mypy
+Success: no issues found in 101 source files
+/home/shudong/.local/bin/uv run pytest -m "unit or contract" -q
+........................................................................ [  5%]
+........................................................................ [ 10%]
+........................................................................ [ 15%]
+........................................................................ [ 21%]
+........................................................................ [ 26%]
+........................................................................ [ 31%]
+........................................................................ [ 36%]
+............................................s........................... [ 42%]
+........................................................................ [ 47%]
+........................................................................ [ 52%]
+........................................................................ [ 57%]
+........................................................................ [ 63%]
+........................................................................ [ 68%]
+........................................................................ [ 73%]
+........................................................................ [ 78%]
+........................................................................ [ 84%]
+........................................................................ [ 89%]
+........................................................................ [ 94%]
+........................................................................ [ 99%]
+.                                                                        [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.10/site-packages/fastapi/testclient.py:1
+  /home/shudong/project/3rdparty-as/.venv/lib/python3.10/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+src/services/config-service/tests/test_api.py: 10 warnings
+  /home/shudong/project/3rdparty-as/.venv/lib/python3.10/site-packages/starlette/testclient.py:463: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] src/platform/tests/test_s10_non_2xx_branch_contract.py:261: no upstream final response captured for the 408 sub-case (observed gap; see the S10 README honest-gap section)
+1368 passed, 1 skipped, 267 deselected, 11 warnings in 10.75s
+================================================================================
+$ env -u LD_LIBRARY_PATH make test-e2e (exit 0)
+
+/home/shudong/.local/bin/uv run pytest -m e2e -q
+............                                                             [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.10/site-packages/fastapi/testclient.py:1
+  /home/shudong/project/3rdparty-as/.venv/lib/python3.10/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+12 passed, 1624 deselected, 1 warning in 10.88s
+================================================================================
+$ env -u LD_LIBRARY_PATH uv run pytest src/platform/tests/test_e15_native_event_callback.py src/platform/tests/test_e15_in_dialog_relay_integration.py -q (exit 0; behavior observation: leg-terminated fact events per leg + trace call-end marks on the real stack)
+
+.................                                                        [100%]
+17 passed in 1.96s
+================================================================================
+exit code: 0

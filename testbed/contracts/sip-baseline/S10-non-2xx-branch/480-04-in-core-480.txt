@@ -1,0 +1,8 @@
+SIP/2.0 480 Temporarily Unavailable
+Via: SIP/2.0/UDP 127.0.0.1:45765;branch=z9hG4bK-524287-1---7963e1ede00139e8a05acd76e;rport
+From: <sip:as-runtime@127.0.0.1:45765>;tag=74dd70fa
+To: <sip:+15559990002@127.0.0.1:48260;transport=udp>;tag=s10-core-peer
+Call-ID: O7Ki_VUEBNtfFrO4_sogkg..
+CSeq: 1 INVITE
+Content-Length: 0
+

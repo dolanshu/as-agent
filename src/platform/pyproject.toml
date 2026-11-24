@@ -1,0 +1,50 @@
+# Inhouse-IMS-AS — Copyright 2026 Dolan Shu <dolan.d.shu@gmail.com>, Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+[project]
+name = "as-platform"
+version = "0.1.0"
+description = "Kernel of the third-party IMS AS: process shell, B2BUA state machine, the decide() seam and the pluggable Transport / StateStore seams"
+readme = "README.md"
+requires-python = ">=3.10,<3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Dolan Shu", email = "dolan.d.shu@gmail.com" }]
+keywords = ["sip", "ims", "b2bua", "application-server", "platform"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Telecommunications Industry",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3.10",
+  "Topic :: Communications :: Telephony",
+]
+
+# The SIP stack is deliberately NOT pinned here. M0 does not select the
+# production SIP stack; that decision is recorded in ADR-0019 once the
+# evaluation is complete. Until then platform/ defines language-agnostic seams
+# (Transport, StateStore, call controller shell) that do not depend on any
+# particular stack. The POC behaviour baseline, which currently runs on sippy,
+# lives in testbed/simulators/ and is consumed only as a testbed asset.
+dependencies = [
+  # The runtime state store needs the redis client (ADR-0002 / ADR-0007); the
+  # contract cases skip when it is not installed.
+  "redis>=5.0",
+  # The call-trace store writes to the in-cluster PostgreSQL (ADR-0028 /
+  # lld.md §6.1); psycopg is the only driver the store uses.
+  "psycopg[binary]>=3.1",
+]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/as_platform"]

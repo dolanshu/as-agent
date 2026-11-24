@@ -1,0 +1,11 @@
+SIP/2.0 180 Ringing
+Via: SIP/2.0/UDP 127.0.0.1:45017;branch=z9hG4bK-524287-1---06f1db8d44f7333edb102674b;rport
+From: <sip:as-runtime@127.0.0.1:45017>;tag=360f76e7
+To: <sip:+15559990002@127.0.0.1:44689;transport=udp>;tag=s11-core-peer
+Call-ID: wR6n2wDcgOa9yQeZOZd3vA..
+CSeq: 1 INVITE
+Contact: <sip:peer@127.0.0.1:44689>
+Content-Length: 0
+Require: 100rel
+RSeq: 1
+

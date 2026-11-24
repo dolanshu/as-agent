@@ -1,0 +1,8 @@
+SIP/2.0 100 Trying
+From: <sip:+15551230001@127.0.0.1>;tag=s11-caller
+To: <sip:+15558675309@127.0.0.1>;tag=7564c7c9
+Call-ID: e15-in-dialog-probe-prack-7ef223a0b6ef46d89dc3c5eba591b9ec@127.0.0.1
+CSeq: 1 INVITE
+Via: SIP/2.0/UDP 127.0.0.1:48580;branch=z9hG4bK-6f867183091b4f54b72b4e05e505eeba;rport=48580
+Content-Length: 0
+

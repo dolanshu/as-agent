@@ -1,0 +1,9 @@
+ACK sip:+15559990002@127.0.0.1:46440;transport=udp SIP/2.0
+Max-Forwards: 70
+Call-ID: CMmu4yOG9jNAG1UUVqW9tg..
+From: <sip:as-runtime@127.0.0.1:47809>;tag=2d874996
+To: <sip:+15559990002@127.0.0.1:46440;transport=udp>;tag=s11-core-peer
+Via: SIP/2.0/UDP 127.0.0.1:47809;branch=z9hG4bK-524287-1---c110866278e57d4df3aeb4a4d;rport
+CSeq: 1 ACK
+Content-Length: 0
+

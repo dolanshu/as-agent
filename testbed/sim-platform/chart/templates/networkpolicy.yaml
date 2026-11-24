@@ -1,0 +1,96 @@
+# Inhouse-IMS-AS — Copyright 2026 Dolan Shu <dolan.d.shu@gmail.com>, Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+{{- if and .Values.networkPolicy.enabled .Values.components.ui }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: call-load-egress
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: ims-sim
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: call-load
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: scscf
+      ports:
+        - protocol: UDP
+          port: {{ .Values.sip.udpPort }}
+        - protocol: TCP
+          port: {{ .Values.sip.tcpPort }}
+        - protocol: TCP
+          port: {{ .Values.sip.tlsPort }}
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+{{- end }}
+{{- if and .Values.networkPolicy.enabled .Values.components.sut }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sut-sip-ingress
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: ims-sim
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: sut
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.simNamespace }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: ssbc-north
+      ports:
+        - protocol: UDP
+          port: {{ .Values.sip.udpPort }}
+        - protocol: TCP
+          port: {{ .Values.sip.tcpPort }}
+        - protocol: TCP
+          port: {{ .Values.sip.tlsPort }}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.simNamespace }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: ssbc-south
+      ports:
+        - protocol: UDP
+          port: {{ .Values.sip.udpPort }}
+        - protocol: TCP
+          port: {{ .Values.sip.tcpPort }}
+        - protocol: TCP
+          port: {{ .Values.sip.tlsPort }}
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+{{- end }}

@@ -1,0 +1,10 @@
+artifact: PASS-e13-trace-unit-contract-2026-11-01.txt
+command: uv run pytest src/platform/tests/test_call_trace_record.py src/platform/tests/test_call_trace_retention.py src/platform/tests/test_call_trace_env.py src/platform/tests/test_call_trace_sink.py src/platform/tests/test_call_trace_runtime_seam.py src/platform/tests/test_call_trace_contract.py -q
+date: 2026-11-01T08:45:05+08:00
+host: WIN-03IB7NIEPF0 / Linux 6.18.54.1-microsoft-standard-WSL2 / repo 90db2fc branch R2612
+================================================================================
+........................................................................ [ 87%]
+..........                                                               [100%]
+82 passed in 0.35s
+================================================================================
+exit code: 0

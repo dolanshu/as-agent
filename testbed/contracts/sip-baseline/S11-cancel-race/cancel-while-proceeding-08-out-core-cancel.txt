@@ -1,0 +1,9 @@
+CANCEL sip:+15559990002@127.0.0.1:45053;transport=udp SIP/2.0
+Max-Forwards: 70
+To: <sip:+15559990002@127.0.0.1:45053;transport=udp>
+From: <sip:as-runtime@127.0.0.1:35125>;tag=a0d76741
+Call-ID: yCR5IvOGUvN1E55zRkDYaA..
+CSeq: 1 CANCEL
+Via: SIP/2.0/UDP 127.0.0.1:35125;branch=z9hG4bK-524287-1---82d35c9d782456462ed01c826;rport
+Content-Length: 0
+

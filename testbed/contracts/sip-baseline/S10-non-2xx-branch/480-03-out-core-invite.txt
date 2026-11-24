@@ -1,0 +1,11 @@
+INVITE sip:+15559990002@127.0.0.1:48260;transport=udp SIP/2.0
+To: <sip:+15559990002@127.0.0.1:48260;transport=udp>
+Max-Forwards: 70
+CSeq: 1 INVITE
+From: <sip:as-runtime@127.0.0.1:45765>;tag=74dd70fa
+Call-ID: O7Ki_VUEBNtfFrO4_sogkg..
+Contact: <sip:as-runtime@127.0.0.1:45765>
+Via: SIP/2.0/UDP 127.0.0.1:45765;branch=z9hG4bK-524287-1---7963e1ede00139e8a05acd76e;rport
+Allow: INVITE, ACK, CANCEL, OPTIONS, BYE, UPDATE
+Content-Length: 0
+

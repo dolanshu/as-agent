@@ -1,0 +1,35 @@
+{
+  "callback_errors": [],
+  "callback_payload_verbatim": {
+    "call_id": "e16-f5-route-set-476d66d3df124e78af8c6c627d66cd54@127.0.0.1",
+    "local_cseq": 1,
+    "local_tag": "0b46c2e7",
+    "local_uri": "sip:+15558675309@127.0.0.1",
+    "peer_contact": "sip:+15551230001@127.0.0.1:46848",
+    "remote_cseq": 1,
+    "remote_tag": "s11-caller",
+    "remote_target": "sip:+15551230001@127.0.0.1:46848",
+    "remote_uri": "sip:+15551230001@127.0.0.1",
+    "route_set": [],
+    "uac_leg": {
+      "call_id": "UKG8WwACAJkHFrigTlOD3w..",
+      "local_cseq": 1,
+      "local_tag": "cbf04037",
+      "local_uri": "sip:as-runtime@127.0.0.1:44847",
+      "remote_cseq": 1,
+      "remote_tag": "s11-core-peer",
+      "remote_target": "sip:peer@127.0.0.1:47549",
+      "remote_uri": "sip:+15559990002@127.0.0.1:47549;transport=udp",
+      "route_set": []
+    }
+  },
+  "captured_at": "2026-11-02T21:14:48+08:00",
+  "core_200_ok_record_route_headers": [
+    "<sip:127.0.0.1:47549;lr>"
+  ],
+  "dialog_established_callback_fired": true,
+  "probe": "e16-f5-route-set",
+  "uac_leg_route_set": [],
+  "uas_leg_route_set": [],
+  "upstream_200_ok_record_route_headers": []
+}

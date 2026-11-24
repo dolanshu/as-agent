@@ -1,0 +1,11 @@
+PRACK sip:+15558675309@127.0.0.1:45017 SIP/2.0
+Via: SIP/2.0/UDP 127.0.0.1:48580;branch=z9hG4bK-fcd237bd8bd84d3095f0ed1f0adbc699;rport
+Max-Forwards: 70
+From: <sip:+15551230001@127.0.0.1>;tag=s11-caller
+To: <sip:+15558675309@127.0.0.1>;tag=7564c7c9
+Call-ID: e15-in-dialog-probe-prack-7ef223a0b6ef46d89dc3c5eba591b9ec@127.0.0.1
+CSeq: 2 PRACK
+Contact: <sip:+15551230001@127.0.0.1:48580>
+RAck: 1 1 INVITE
+Content-Length: 0
+

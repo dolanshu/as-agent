@@ -1,0 +1,75 @@
+artifact: PASS-e13-gate.txt
+command: make gate
+date: 2026-11-01T08:43:44+08:00
+host: WIN-03IB7NIEPF0 / Linux 6.18.54.1-microsoft-standard-WSL2 / repo 90db2fc branch R2612
+================================================================================
+/home/shudong/.local/bin/uv run ruff format --check .
+604 files already formatted
+/home/shudong/.local/bin/uv run ruff check .
+All checks passed!
+/home/shudong/.local/bin/uv run mypy
+Success: no issues found in 101 source files
+/home/shudong/.local/bin/uv run pytest -m "unit or contract" -q
+.F...................................................................... [  5%]
+........................................................................ [ 11%]
+........................................................................ [ 16%]
+........................................................................ [ 22%]
+........................................................................ [ 27%]
+........................................................................ [ 33%]
+........................................................................ [ 38%]
+........................................................................ [ 44%]
+........................................................................ [ 49%]
+........................................................................ [ 55%]
+........................................................................ [ 60%]
+........................................................................ [ 66%]
+........................................................................ [ 71%]
+........................................................................ [ 77%]
+........................................................................ [ 83%]
+........................................................................ [ 88%]
+........................................................................ [ 94%]
+........................................................................ [ 99%]
+.....                                                                    [100%]
+=================================== FAILURES ===================================
+_________ test_evidence_filename_states_its_verdict[PASS-e13-gate.txt] _________
+
+evidence = PosixPath('/home/shudong/project/3rdparty-as/docs/acceptance/artifacts/e13/2026-11-01/PASS-e13-gate.txt')
+
+    @pytest.mark.parametrize("evidence", _evidence_files(), ids=lambda p: p.name)
+    def test_evidence_filename_states_its_verdict(evidence: Path) -> None:
+        """`PASS-` / `FAIL-` / `FAILCLOSED-` prefix, kebab-case subject, ISO date suffix."""
+>       assert EVIDENCE_NAME.match(evidence.name), (
+            f"{evidence.relative_to(REPOSITORY_ROOT)} does not say what it is. Rule (1) of the "
+            f"four-layer evidence mechanism: every file under docs/acceptance/artifacts/ is named "
+            f"'<结论>-<被验项>[-sample]-<日期>.txt' with the verdict in the prefix — PASS-<subject>-"
+            f"<YYYY-MM-DD>.txt, FAIL-<subject>-<YYYY-MM-DD>.txt (the command ran and failed), or "
+            f"FAILCLOSED-<subject>-<YYYY-MM-DD>.txt (it refused rather than guessed). Rename it with "
+            f"`git mv`. A file recording a failure must never carry a PASS- prefix, and a "
+            f"FAILCLOSED- file is not pass evidence either."
+        )
+E       AssertionError: docs/acceptance/artifacts/e13/2026-11-01/PASS-e13-gate.txt does not say what it is. Rule (1) of the four-layer evidence mechanism: every file under docs/acceptance/artifacts/ is named '<结论>-<被验项>[-sample]-<日期>.txt' with the verdict in the prefix — PASS-<subject>-<YYYY-MM-DD>.txt, FAIL-<subject>-<YYYY-MM-DD>.txt (the command ran and failed), or FAILCLOSED-<subject>-<YYYY-MM-DD>.txt (it refused rather than guessed). Rename it with `git mv`. A file recording a failure must never carry a PASS- prefix, and a FAILCLOSED- file is not pass evidence either.
+E       assert None
+E        +  where None = <built-in method match of re.Pattern object at 0x6027a1143450>('PASS-e13-gate.txt')
+E        +    where <built-in method match of re.Pattern object at 0x6027a1143450> = re.compile('^(?P<verdict>PASS|FAILCLOSED|FAIL)-[a-z0-9-]+(-sample)?-\\d{4}-\\d{2}-\\d{2}\\.txt$').match
+E        +    and   'PASS-e13-gate.txt' = PosixPath('/home/shudong/project/3rdparty-as/docs/acceptance/artifacts/e13/2026-11-01/PASS-e13-gate.txt').name
+
+tests/test_evidence_discipline.py:165: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.10/site-packages/fastapi/testclient.py:1
+  /home/shudong/project/3rdparty-as/.venv/lib/python3.10/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+src/services/config-service/tests/test_api.py: 10 warnings
+  /home/shudong/project/3rdparty-as/.venv/lib/python3.10/site-packages/starlette/testclient.py:463: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_evidence_discipline.py::test_evidence_filename_states_its_verdict[PASS-e13-gate.txt] - AssertionError: docs/acceptance/artifacts/e13/2026-11-01/PASS-e13-gate.txt does not say what it is. Rule (1) of the four-layer evidence mechanism: every file under docs/acceptance/artifacts/ is named '<结论>-<被验项>[-sample]-<日期>.txt' with the verdict in the prefix — PASS-<subject>-<YYYY-MM-DD>.txt, FAIL-<subject>-<YYYY-MM-DD>.txt (the command ran and failed), or FAILCLOSED-<subject>-<YYYY-MM-DD>.txt (it refused rather than guessed). Rename it with `git mv`. A file recording a failure must never carry a PASS- prefix, and a FAILCLOSED- file is not pass evidence either.
+assert None
+ +  where None = <built-in method match of re.Pattern object at 0x6027a1143450>('PASS-e13-gate.txt')
+ +    where <built-in method match of re.Pattern object at 0x6027a1143450> = re.compile('^(?P<verdict>PASS|FAILCLOSED|FAIL)-[a-z0-9-]+(-sample)?-\\d{4}-\\d{2}-\\d{2}\\.txt$').match
+ +    and   'PASS-e13-gate.txt' = PosixPath('/home/shudong/project/3rdparty-as/docs/acceptance/artifacts/e13/2026-11-01/PASS-e13-gate.txt').name
+1 failed, 1300 passed, 261 deselected, 11 warnings in 10.58s
+make: *** [Makefile:85: test-unit] Error 1
+================================================================================
+exit code: 2

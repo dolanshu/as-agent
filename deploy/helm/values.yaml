@@ -1,0 +1,454 @@
+# Inhouse-IMS-AS — Copyright 2026 Dolan Shu <dolan.d.shu@gmail.com>, Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+# Helm values skeleton - comments only; no actual configuration values are bound.
+# The final values structure follows the knobs described in deploy/helm/README.md
+# and will be fully populated as deployment milestones are delivered.
+#
+# --- apps layer (one values block per use-case container) ---
+# apps:
+#   translation:
+#     replicaCount:          # Number of replicas, based on the traffic model
+#     minReplicas:           # Minimum HPA replicas
+#     draining:              # ADR-0009 ISPP graceful shutdown
+#       preStopSeconds:
+#       graceWindowSeconds:
+#       forceRelease:
+#     peers:
+#       allowlist:           # S-SBC allowlist (comma-separated IPs/CIDRs)
+#     transport:
+#       tls:
+#         enabled:           # ADR-0016 end-to-end TLS
+#         secretRef:         # K8s Secret reference; rotation does not require a restart
+#   antiFraud:               # Same structure as translation
+#
+# --- services layer (control-plane containers) ---
+# services:
+#   configService:
+#     replicaCount:
+#   console:
+#     replicaCount:
+#
+# --- State stores (external dependencies, not deployed by this chart) ---
+# state:
+#   redis:
+#     sentinel:
+#       hosts:
+#       masterName:
+#       password:
+#   postgres:
+#     url:                   # CONFIG_DB_URL
+#
+# --- Observability (ADR-0005; must be non-blocking) ---
+# observability:
+#   otlpEndpoint:
+#   exportMode:              # non-blocking | blocking (default: non-blocking)
+#
+# --- Process-wide settings ---
+# logLevel:                  # DEBUG / INFO / WARNING / ERROR
+# configVersion:             # Injected by config-service during canary rollout
+#
+# =============================================================================
+# M5 values contract — consumed by deploy/helm/templates/*
+#
+# The commented skeleton above is retained for traceability (it is the shape
+# planned before M5). Everything below is the part the templates actually
+# read. Comments in this file are English: deployment artifacts follow
+# AGENT.md §5 (artifact language is English); the historical block above has
+# also been translated into English for traceability.
+#
+# Single-tenant, on-prem: one namespace holds one complete system
+# (its own Redis / PostgreSQL / AS Pod group). See REQ-NF-9.
+# Helm is the only production form; deploy/compose/ is dev-only. See ADR-0013.
+#
+# CAPACITY RULE — AGENT.md §2 / §6 and docs/plan.md §5.1 (O1):
+# no CPS or concurrency figure is published before M6 measures it. Every key
+# below that would encode a capacity assumption is left null, and the template
+# that consumes it does not render the resource at all rather than fall back to
+# a guessed number. See deploy/helm/README.md for the full list.
+# =============================================================================
+
+# Namespace of the whole system. One customer = one namespace (REQ-NF-9).
+# Defaults to the release namespace when empty.
+namespace: ""
+
+# Overrides the chart name inside generated object names. Left empty on purpose:
+# the chart never hard-codes a customer name.
+nameOverride: ""
+
+image:
+  # Placeholder only. There is no public registry for this product; set the
+  # customer-internal registry at install time.
+  repository: "registry.example.com/3rdparty-as"
+  # Empty -> Chart.appVersion is used (see _helpers.tpl "as.image").
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# One use case = one process = one Deployment. See ADR-0002.
+# The templates range over this list; a use case with enabled: false renders
+# nothing (no Deployment, Service, HPA or PDB).
+useCases:
+  - name: translation
+    enabled: true
+    # M5 evidence only: simulates in-flight calls (see m5-downscale-runbook.md).
+    simulatedActiveCalls: null
+    # null -> the Deployment renders `replicas: 1` as a PLACEHOLDER so that
+    # `helm template` and a dry install produce a valid manifest. That 1 is a
+    # rendering fallback, NOT a capacity conclusion: the real replica floor is
+    # measured in M6 (O1) and then set here.
+    replicaCount: null
+    # Resource requests/limits are rendered only when non-empty.
+    #
+    # E10-5 (2026-10-30), maintainer adjudication adopted: these are ENGINEERING
+    # SIZING VALUES measured on the kind cluster `kind-as-m5` (2 replicas,
+    # accept-all model, CPS tiers 20/80/320/640/1280, 2026-10-12) — CPU-led,
+    # about 160 CPS/Pod at ~50% of a 200m request and about 320 CPS/Pod at
+    # ~105%, with the highest memory tier at ~59% of 256Mi. They are the same
+    # measurement that produced the HPA thresholds in
+    # `values-onprem.example.yaml`, and they carry the same caveat: MEASURED ON
+    # KIND, NOT AN EXTERNAL COMMITMENT — re-measure in the target environment
+    # before go-live. They are internal engineering sizing only and must not be
+    # copied into any external or customer-facing material (that number is the
+    # O1 externally committed value, still unfilled).
+    #
+    # R2612 Phase 2 / D4 target-environment re-check (2026-11-03): the
+    # validation-host figures (2 vCPU / 1.9 GB + swap) do NOT carry over.
+    # Production must run at these floors or above. Same source as the HPA 70%
+    # thresholds in values-onprem.example.yaml.
+    resources:
+      requests:
+        cpu: 200m
+        memory: 256Mi
+      limits:
+        cpu: "1"
+        memory: 512Mi
+  - name: anti-fraud
+    enabled: true
+    replicaCount: null
+    # Same kind measurement and the same caveat as the block above.
+    #
+    # R2612 Phase 2 / D4 target-environment re-check (2026-11-03): the
+    # validation-host figures (2 vCPU / 1.9 GB + swap) do NOT carry over.
+    # Production must run at these floors or above. Same source as the HPA 70%
+    # thresholds in values-onprem.example.yaml.
+    resources:
+      requests:
+        cpu: 200m
+        memory: 256Mi
+      limits:
+        cpu: "1"
+        memory: 512Mi
+
+# Config-service control plane. Disabled by default so existing AS-only chart
+# installs do not acquire database credentials or an externally managed Secret.
+# Enabling it requires an external Secret and a pre-provisioned NOLOGIN runtime
+# role; the chart never creates or populates that Secret.
+services:
+  configService:
+    enabled: false
+    replicaCount: 1
+    image:
+      repository: "registry.example.com/3rdparty-as-config-service"
+      tag: ""
+    secretName: ""
+    runtimeRole: ""
+    configSchema: as_config
+    auditSchema: console_audit
+    host: "0.0.0.0"
+    port: 8000
+    proxyHeaders: false
+    trustedProxies: []
+    # E10-5 (2026-10-30): the same engineering sizing as the AS use cases above.
+    # Caveat is stronger here: NO per-component measurement exists for the
+    # config-service, so this is a placeholder of the same shape, not a measured
+    # figure — re-measure in the target environment before go-live, and keep it
+    # out of any external material.
+    # Stated 2026-10-31 so the four numbers below are not misread: they are
+    # character-for-character the AS figures above because the placeholder was
+    # copied from that block, not because the two workloads measured the same.
+    # Identical here means "unmeasured", nothing else.
+    #
+    # R2612 Phase 2 / D4 target-environment re-check (2026-11-03): the
+    # validation-host figures (2 vCPU / 1.9 GB + swap) do NOT carry over.
+    # Production must run at these floors or above. Same source as the HPA 70%
+    # thresholds in values-onprem.example.yaml.
+    resources:
+      requests:
+        cpu: 200m
+        memory: 256Mi
+      limits:
+        cpu: "1"
+        memory: 512Mi
+    ingress:
+      enabled: false
+      # This chart's optional Ingress supports ingress-nginx only.
+      # It always redirects and forces HTTPS; other controllers need separately
+      # reviewed external configuration and must not use this template.
+      className: nginx
+      host: ""
+      tlsSecretName: ""
+
+# Extra process environment. Empty in the shipped values. A lab install may set
+# keys the process already reads (AS_ENABLE_SIP_RUNTIME, AS_RULESET_JSON, …).
+# Those keys are not simulator switches; they stay out of this file.
+runtime:
+  extraEnv: {}
+  # When set, mount this ConfigMap at /etc/as/bundle (key bundle.json).
+  # Empty in shipped values. A lab sets AS_CONFIG_BUNDLE_PATH to that file
+  # and leaves AS_RULESET_JSON unset so the file is what the process loads.
+  bundleConfigMap: ""
+
+# SIP listener settings. Ports are protocol constants (5060/5061), not capacity
+# figures.
+sip:
+  listenAddr: "0.0.0.0"
+  port: 5060          # SIP over UDP
+  tlsPort: 5061       # SIP over TLS (ADR-0016)
+  # Comma-separated IPs/CIDRs of the operator's S-SBC. Anything that can
+  # impersonate the S-SBC can inject calls (ADR-0016), so this is a security
+  # control, not a routing hint. Empty must be treated as fail-closed by the
+  # process; set it per customer.
+  peerAllowlist: ""
+  # false keeps a ClusterIP. A lab that needs the S-SBC to address the pod
+  # directly sets this true in its own values file, not here.
+  serviceHeadless: false
+  # Testbed-only escape hatch for the H-4 fail-closed guard in
+  # templates/deployment.yaml (M5.1 minimal). Default false: production renders
+  # fail when peerAllowlist is empty. See ADR-0016.
+  allowEmptyAllowlistForTest: false
+  # Advertised SIP address (AS_SIP_ADVERTISED_ADDRESS). The AS process fails
+  # closed at startup when it binds 0.0.0.0 without an advertised address
+  # (src/platform/src/as_platform/runtime/transport_env.py): SDP/Contact need a
+  # routable address, and 0.0.0.0 is not one. Root cause of the D6 remote
+  # baseline CrashLoopBackOff measured 2026-11-04:
+  #   ValueError: AS_SIP_ADVERTISED_ADDRESS is required when
+  #   AS_SIP_BIND_ADDRESS is 0.0.0.0
+  # True by default: in-cluster Pod-to-Pod form (ADR-0013 single-tenant
+  # on-prem), where SDP/Contact advertise the Pod IP. Production forms where
+  # the S-SBC reaches the AS through NodePort/LB must override this with
+  # advertisedAddress below.
+  advertisePodIp: true
+  # Operator-given advertised address (IP:port). When non-empty it wins over
+  # advertisePodIp. Empty by default — the chart never guesses a customer
+  # address.
+  advertisedAddress: ""
+
+# Bundled in-cluster PostgreSQL + Redis (ADR-0026 Option E). When enabled, the
+# chart renders state workloads in the same namespace; postgres.host / redis.url
+# default to cluster Service DNS unless overridden (external-store mode).
+stateStores:
+  enabled: false
+  networkPolicy:
+    enabled: true
+    # Egress allow-list addition for the OTLP collector (D3, R2612 Phase 2,
+    # 2026-11-03). Default OFF: the bundled state workloads emit no telemetry
+    # of their own. When enabled, `cidrs` must be the operator-given collector
+    # CIDRs (ipBlock, ports 4317/4318 are hard-coded in the template) —
+    # enabled with an empty list fails the render on purpose, so a switched-on
+    # entry can never silently produce zero egress rules. The collector
+    # endpoint is customer infrastructure; the chart never guesses it.
+    telemetryEgress:
+      enabled: false
+      cidrs: []
+  # Dev/kind only: populate credentials + config-service runtime Secret. Never
+  # use true in customer production values without replacing secrets out-of-band.
+  bootstrapDevCredentials: false
+  devCredentials:
+    postgresSuperuserPassword: "postgres"
+    configOwnerPassword: "as_config_owner_dev"
+    configWebUser: "as_config_web"
+    configWebPassword: "as_config_web_dev"
+    auditHmacKeyB64: "a2tra2tra2tra2tra2tra2tra2tra2tra2tra2tra2s="
+  postgres:
+    image: "postgres:12.22"
+    database: "as_config"
+    persistence:
+      enabled: false
+      size: "5Gi"
+  redis:
+    image: "redis:7-alpine"
+    port: 6379
+  # Optional one-shot schema migrate (owner DSN only). Production: set ownerSecretName;
+  # kind/dev: enable with bootstrapDevCredentials (inline DSN, dev passwords only).
+  migrateJob:
+    enabled: false
+    ownerSecretName: ""
+    ownerSecretKey: AS_CONFIG_OWNER_DSN
+    backoffLimit: 2
+    ttlSecondsAfterFinished: 86400
+    annotations: {}
+
+# Runtime state store (Redis + Sentinel) — external when stateStores.enabled is
+# false (ADR-0002 / ADR-0007).
+redis:
+  # Direct URL. Prefer Sentinel below in production; this is the dev/simple path.
+  url: ""
+  sentinel:
+    enabled: false
+    # Unresolved: O5 (disaster-recovery level N+1 vs N+M) and D3 (Redis client
+    # and Sentinel wiring, split-brain window). Empty on purpose — do not invent
+    # a topology before those are decided.
+    masters: []
+    addresses: []
+
+# Governance store (PostgreSQL) — external when stateStores.enabled is false
+# (ADR-0006 / ADR-0007).
+postgres:
+  host: ""
+  port: 5432
+  database: ""
+  # Name of the Secret holding CONFIG_DB_USER / CONFIG_DB_PASSWORD. Leave empty
+  # to use the chart-managed Secret (`<fullname>-credentials`, placeholders
+  # only — see secret.yaml); point at a customer-managed Secret to skip it.
+  secretName: ""
+
+# Transport security. End-to-end TLS to the S-SBC with a client certificate is
+# mandatory (ADR-0016); certificate rotation is a hot reload, never a restart.
+tls:
+  enabled: true
+  # Secret holding tls.crt / tls.key / ca.crt. Always externally managed
+  # (customer PKI); the chart only references it. Empty with enabled=true is a
+  # render-time failure (H-3 fail-closed, see templates/deployment.yaml), not
+  # a skipped mount — fix it before install rather than shipping a broken
+  # trust anchor.
+  secretName: ""
+  requireClientCertificate: true
+
+# In-service upgrade semantics: ISSU is draining, not state migration
+# (ADR-0009). These two are timeouts, not capacity figures, so conservative
+# defaults are allowed:
+#   - preStopSleepSeconds: lets the Endpoint removal propagate before the
+#     process stops accepting new calls.
+#   - terminationGracePeriodSeconds: bounds how long the process shell may wait
+#     for active_calls to reach zero before it is SIGKILLed.
+#
+# Optional M5.1 kind evidence: emit one SIP status counter at startup (G-4).
+m5:
+  probeSipStatusCode: null
+
+draining:
+  preStopSleepSeconds: 5
+  terminationGracePeriodSeconds: 300
+
+# Horizontal Pod Autoscaling. Every value below is a CAPACITY figure and is
+# therefore left null until M6 (O1) measures it: fill them from that
+# measurement, never from intuition. With enabled: true, hpa.yaml makes the
+# render fail immediately (non-zero helm exit) when minReplicas / maxReplicas
+# are missing, and fails again when min/max are set but no target threshold is
+# non-null (an HPA carrying an empty metrics list would be rejected by the API
+# server). enabled: false — the default — renders no HPA at all. See ADR-0010.
+autoscaling:
+  enabled: false
+  targetCPUUtilizationPercentage: null   # O1 / M6
+  targetMemoryUtilizationPercentage: null # O1 / M6
+  customMetric:
+    # e.g. as_active_calls — the per-Pod average that should trigger a scale-out.
+    name: null        # O1 / M6
+    targetValue: null # O1 / M6
+  minReplicas: null   # O1 / M6
+  maxReplicas: null   # O1 / M6
+
+# Downscale guard: never delete a Pod that still carries calls. The threshold is
+# a state condition ("more than zero calls in flight"), not a capacity figure —
+# any non-zero value would leave a call to be dropped. See ADR-0010 and
+# docs/architecture/system-architecture.md §4.1.
+downscaleGuard:
+  enabled: true
+  protectWhenActiveCallsAbove: 0
+
+# HTTP health/metrics side channel (M5). Readiness fails while draining (ADR-0009).
+health:
+  port: 8080
+
+# Liveness / readiness probes. Conservative detection parameters only; they say
+# nothing about how much traffic a Pod can carry (O1 / M6).
+probes:
+  # E10-5 (2026-10-30): startupProbe for the AS container. Until it succeeds,
+  # liveness stays disabled, so a slow first start (native extension load,
+  # config fetch, Redis probe) is no longer killed by the livenessProbe before
+  # the process can answer. The budget below is a STARTUP budget, expressed as
+  # failureThreshold * periodSeconds; it is not a capacity figure.
+  #
+  # R2612 Phase 2 / D4 (2026-11-03) adjudicated parameters: initial delay 10s,
+  # period 10s, failureThreshold 30 (300s startup budget). The adjudication
+  # text says "httpGet /health", but the AS health server serves no /health
+  # route (only /health/live and /health/ready —
+  # src/platform/src/as_platform/runtime/health.py) and this batch may not
+  # touch Python code, so /health/live is kept: the probe gets a real
+  # application-level answer instead of a guaranteed 404 restart loop.
+  startup:
+    enabled: true
+    portName: health-http
+    httpPath: /health/live
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 30
+  liveness:
+    enabled: true
+    portName: health-http
+    httpPath: /health/live
+    initialDelaySeconds: 5
+    periodSeconds: 15
+    timeoutSeconds: 3
+    failureThreshold: 5
+  readiness:
+    enabled: true
+    portName: health-http
+    httpPath: /health/ready
+    initialDelaySeconds: 3
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+    successThreshold: 1
+
+# PodDisruptionBudget, one per use case. minAvailable accepts an integer or a
+# percentage string. Left null: the template renders NO PDB rather than
+# inventing an availability figure. Set it per customer SLA (related to O5).
+podDisruptionBudget:
+  minAvailable: null
+
+# Observability (ADR-0005): export must never block the call path; the backend
+# is chosen by deployment, not by code.
+telemetry:
+  # e.g. http://otel-collector.observability.svc:4317. null -> exporting stays
+  # unconfigured (NoOp sink), which is the safe default on the call path.
+  otlpEndpoint: null
+  # Payload logging (SIP bodies, SDP) is opt-in and off by default
+  # (ADR-0005, AGENT.md §13).
+  payloadLogsEnabled: false
+
+# Process-wide knobs (kept from the skeleton above, now live).
+logLevel: INFO
+# Version reported by the instance. Injected by config-service canary
+# distribution (ADR-0006); an empty value means "not yet reported".
+configVersion: ""
+
+# Call trace (REQ-F-13 / REQ-NF-7; ADR-0028, lld.md §6.1). The switch governs
+# per-Pod capture and retention only — the config-service query endpoint
+# (`GET /api/v1/traces/{call_id}`) is part of the internal API regardless of
+# this switch.
+#
+# Default OFF: maintainer adjudication 2026-10-31 — new switches default off
+# (ADR-0020). Enabling turns on the per-use-case trace writer and retention
+# cleanup threads; capture goes to the in-cluster PostgreSQL `as_trace` schema,
+# whose DSN is the CONFIG_DB_URL the Pods already receive (no new credential).
+# Canary: deployments are single-tenant, so enable on a canary customer first.
+# Retention bounds ([1,365] days, [60,86400] s interval, [3600,2592000] s
+# abandoned-after) are pinned by lld.md §6.1; out-of-bounds values fail the
+# Pod's startup. Disabled renders none of these keys: the process fails closed
+# and never opens a trace connection.
+trace:
+  enabled: false
+  retentionDays: 10
+  cleanupIntervalSeconds: 3600
+  abandonedAfterSeconds: 86400

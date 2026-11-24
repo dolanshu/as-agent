@@ -1,0 +1,9 @@
+ACK sip:+15559990002@127.0.0.1:47738;transport=udp SIP/2.0
+Max-Forwards: 70
+Call-ID: BL59doK9tolFl01Yi-1R1Q..
+From: <sip:as-runtime@127.0.0.1:48075>;tag=1075d86c
+To: <sip:+15559990002@127.0.0.1:47738;transport=udp>;tag=s11-core-peer
+Via: SIP/2.0/UDP 127.0.0.1:48075;branch=z9hG4bK-524287-1---54320b8b6a157918db1761df0;rport
+CSeq: 1 ACK
+Content-Length: 0
+

@@ -1,0 +1,10 @@
+artifact: PASS-e13-store-integration-pg12-2026-11-01.txt
+command: AS_PG_TEST_DSN=postgresql://postgres:postgres@127.0.0.1:55432/postgres uv run pytest src/platform/tests/test_call_trace_store_integration.py -q
+date: 2026-11-01T08:45:12+08:00
+host: WIN-03IB7NIEPF0 / Linux 6.18.54.1-microsoft-standard-WSL2 / repo 90db2fc branch R2612
+postgres under test: docker container as-m4b8-dev-postgres-1 (postgres:12.22), port 127.0.0.1:55432
+================================================================================
+........                                                                 [100%]
+8 passed in 0.33s
+================================================================================
+exit code: 0

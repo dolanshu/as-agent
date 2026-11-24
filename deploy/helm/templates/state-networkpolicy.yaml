@@ -1,0 +1,156 @@
+# Inhouse-IMS-AS — Copyright 2026 Dolan Shu <dolan.d.shu@gmail.com>, Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+{{- if and .Values.stateStores.enabled .Values.stateStores.networkPolicy.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "as.fullname" . }}-state-ingress
+  namespace: {{ include "as.namespace" . }}
+  labels:
+    {{- include "as.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values:
+          - state-postgres
+          - state-redis
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # E10-4 (2026-10-30) + D3 tightening (R2612 Phase 2, 2026-11-03): the source
+    # used to be `part-of: 3rdparty-as` with no namespace scope, so a Pod
+    # carrying that label in ANY namespace — a second, unrelated system — could
+    # reach these stores. It is now narrowed per component, each peer ANDing a
+    # podSelector with the release namespaceSelector (REQ-NF-9: one namespace
+    # per complete system).
+    #
+    # Label reality check (2026-11-03): the AS Deployments carry only
+    # name / instance / use-case / part-of (see `as.useCaseLabels`) — there is
+    # no `component` label on the AS Pods, so the AS peers select on
+    # `app.kubernetes.io/use-case` instead. The config-service and the migrate
+    # Job DO carry `component` (config-service-deployment.yaml,
+    # state-migrate-job.yaml). `as-console` is not in this chart yet (services
+    # layer is an unimplemented skeleton in values.yaml), so nothing selects it.
+    - from:
+        # AS use cases (translation / anti-fraud, see useCases in values.yaml).
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/use-case
+                operator: Exists
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ include "as.namespace" . }}
+        # Config-service (its own DB reader/writer; ADR-0006).
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: config-service
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ include "as.namespace" . }}
+        # One-shot schema migrate Job (when stateStores.migrateJob.enabled).
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: config-migrate
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ include "as.namespace" . }}
+      ports:
+        - protocol: TCP
+          port: 5432
+        - protocol: TCP
+          port: {{ .Values.stateStores.redis.port }}
+  egress:
+    # E10-4 (2026-10-30) + D3 (R2612 Phase 2, 2026-11-03): egress is deny-all
+    # by default — the moment `Egress` appears in policyTypes, every egress
+    # that is not listed is denied. The peers below are the adjudicated
+    # allow-list; each entry cites why it exists.
+    #
+    # (1) Cluster DNS. The bundled stores resolve peers by name, so DNS must
+    #     be allowed explicitly or the release breaks on install.
+    #
+    #     Precondition assumed here (2026-10-31): cluster DNS must live in the
+    #     `kube-system` namespace. If the target cluster's DNS is elsewhere
+    #     (OpenShift `openshift-dns`, a self-managed DNS namespace, a managed
+    #     cluster where CoreDNS was moved), name resolution for the bundled
+    #     PG / Redis fails immediately after install; add that namespace to
+    #     this egress allow-list before deploying.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # (2) + (3) Bundled PostgreSQL / Redis peers (ADR-0026 validation profile).
+    #     The stores are servers, not clients, so no outbound role against
+    #     them exists yet; these entries stay because `Egress` above is
+    #     deny-by-default and any future client role inside the state Pods
+    #     (e.g. a PG replication or Redis Sentinel peer) would otherwise be
+    #     silently blackholed. podSelector without namespaceSelector means
+    #     same-namespace, matching the ADR-0026 "one namespace per system"
+    #     layout (REQ-NF-9). Ports follow the bundled Services: PostgreSQL
+    #     5432 (state-postgres.yaml), Redis .Values.stateStores.redis.port.
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: state-postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: state-redis
+      ports:
+        - protocol: TCP
+          port: {{ .Values.stateStores.redis.port }}
+    # (4) OTLP collector egress — rendered only when
+    #     .Values.stateStores.networkPolicy.telemetryEgress.enabled is true
+    #     (values-gated). The collector endpoint is operator-supplied
+    #     infrastructure, so it can only be expressed as an ipBlock with a
+    #     CIDR the operator gives; with `enabled: true` and an empty CIDR
+    #     list the render FAILS CLOSED — an enabled switch must never
+    #     silently produce zero egress rules for the traffic it claims to
+    #     allow. Defaults to false: the state workloads emit no telemetry of
+    #     their own.
+    {{- $telemetryEgress := .Values.stateStores.networkPolicy.telemetryEgress }}
+    {{- if $telemetryEgress.enabled }}
+    {{- if not $telemetryEgress.cidrs }}
+    {{- fail "stateStores.networkPolicy.telemetryEgress.enabled=true requires telemetryEgress.cidrs (operator-given collector CIDRs, e.g. ['10.8.0.0/24']). An enabled switch must not silently render zero egress rules. See docs/handoff/2026-11-03-r2612-phase2-deploy-plan.md §6-D3" }}
+    {{- end }}
+    - to:
+        {{- range $cidr := $telemetryEgress.cidrs }}
+        - ipBlock:
+            cidr: {{ $cidr | quote }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+    {{- end }}
+    # (5) PLACEHOLDER for the production profile (external PG / Redis): when
+    #     stateStores.enabled=false the stores live OUTSIDE this chart's
+    #     namespace, owned by the customer. Those Service names / namespaces
+    #     are not known to the chart and are deliberately NOT guessed here;
+    #     they are recorded as a follow-up for the maintainer to fill in per
+    #     deployment. NOTE: this whole NetworkPolicy object does not render
+    #     at all when stateStores.enabled=false, so external-store
+    #     deployments carry no state-store policy until that follow-up lands.
+{{- end }}

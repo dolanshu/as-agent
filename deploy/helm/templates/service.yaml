@@ -1,0 +1,65 @@
+# Inhouse-IMS-AS — Copyright 2026 Dolan Shu <dolan.d.shu@gmail.com>, Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+{{/*
+One Service per use case, fronting the Deployment of the same name.
+
+sessionAffinity: ClientIP is ONE HALF of a double safeguard (ADR-0002).
+It is not sufficient by itself: the S-SBC may reuse a source port, and then a
+dialog request can land on a different replica than the one that handled the
+initial INVITE. The other half is the application-level Redis session table,
+which is what actually makes the replica choice irrelevant to correctness.
+Removing either half is a regression, not a simplification.
+*/}}
+{{- range $uc := .Values.useCases }}
+{{- if $uc.enabled }}
+{{- $ctx := dict "Release" $.Release "Chart" $.Chart "Values" $.Values "useCase" $uc.name }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "as.fullname" $ }}-{{ $uc.name }}
+  namespace: {{ include "as.namespace" $ }}
+  labels:
+    {{- include "as.useCaseLabels" $ctx | nindent 4 }}
+spec:
+  type: ClusterIP
+  {{- if $.Values.sip.serviceHeadless }}
+  # SIP must see the pod address. A ClusterIP hides it, and on kind/Calico UDP
+  # to that address does not reach the listener.
+  clusterIP: None
+  {{- else }}
+  # See the header: affinity is a belt; the Redis session table is the braces.
+  sessionAffinity: ClientIP
+  sessionAffinityConfig:
+    clientIP:
+      # Bounds how long a given client IP keeps its affinity. A stickiness
+      # timeout, unrelated to any capacity figure (O1 / M6).
+      timeoutSeconds: 3600
+  {{- end }}
+  selector:
+    {{- include "as.useCaseSelectorLabels" $ctx | nindent 4 }}
+  ports:
+    - name: sip-udp
+      port: {{ $.Values.sip.port }}
+      targetPort: sip-udp
+      protocol: UDP
+    - name: sip-tcp
+      port: {{ $.Values.sip.port }}
+      targetPort: sip-tcp
+      protocol: TCP
+    - name: sip-tls
+      port: {{ $.Values.sip.tlsPort }}
+      targetPort: sip-tls
+      protocol: TCP
+{{- end }}
+{{- end }}

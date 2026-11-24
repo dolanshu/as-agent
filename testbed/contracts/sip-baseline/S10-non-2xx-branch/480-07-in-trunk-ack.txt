@@ -1,0 +1,9 @@
+ACK sip:+15558675309@127.0.0.1:45765 SIP/2.0
+Via: SIP/2.0/UDP 127.0.0.1:46987;branch=z9hG4bK-772905c3854f4ef8854dcabd442e8a72;rport
+Max-Forwards: 70
+From: <sip:+15551230001@127.0.0.1>;tag=s10-caller
+To: <sip:+15558675309@127.0.0.1>;tag=fdc3bc59
+Call-ID: s10-non2xx-480-7aa72799695c4024a956397e8fc64bc1@127.0.0.1
+CSeq: 1 ACK
+Content-Length: 0
+
