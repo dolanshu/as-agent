@@ -44,7 +44,10 @@ task_requirement: |
     d. Commitment boundary 提案节：给出候选边界值（如与 terminationGracePeriodSeconds
        300s 对齐的 max drain wait 候选值），显式标注 proposed — pending maintainer
        adjudication；REQ §Commitment boundary 将该值裁决权保留给维护者，本稿不得
-       写成已定值。
+       写成已定值。边界须提案为按部署可配置值（per-deployment-configurable，REQ
+       Acceptance criteria 判据 4），配置面与 ADR-0020 所述 ADR-0006 版本化配置管线
+       一致（给出配置键提案即可，不新增代码）；判据映射表（2.c）中判据 4 须同时
+       对应"候选值 + 可配置属性 + 待裁决标注"三要素。
     e. Toggle 裁决节（ADR-0020 三件套，全部为 draft 提案）：默认态提案 default off、
        金丝雀计划、移除条件；on/off 双态测试要求（REQ 判据 5，AGENT.md §3.4/§6）。
     f. Alternatives considered 表：候选②（S-SBC 透明桥 + StateStore 对话态外置，
@@ -55,6 +58,10 @@ task_requirement: |
        REQ 判据 7；ADR-0009 硬超时告警要求）。
     h. Evidence / Related：PASS-nf4、FAILCLOSED-nf4 证据、REQ-NF-19、ADR-0009/0020/0023、
        next-release-v1.1-plan §3-8、E17 裁决记录（docs/handoff/2026-10-29-r2612-cont-execution-plan.md §6）。
+    i. 证据边界与外部未知节：ADR 正文须记录 2026-10-12 证据的适用边界——UDP-only、
+       kind 单节点、test CA、模拟 S-SBC；TCP/TLS 失效模式（连接 RST）不外推；真实运营商
+       S-SBC 的对话亲和行为是外部未知（X1/D-1 类外部依赖），粘性机制的生产有效性
+       以该外部配合为前提（锚点：REQ-NF-19 §Explicitly not selected / not claimed 末段）。
   - 并发安全：doc-only 任务，无共享状态。
 
   ## 3. 同步更新清单
@@ -68,7 +75,7 @@ task_requirement: |
   | 步骤 | 动作 | 输出 | 验收 |
   |---|---|---|---|
   | 1 | 重读 0031/0020/0009 先例与 PASS-nf4 证据 | 格式/事实清单 | 引用锚点全部可解析 |
-  | 2 | 撰写 0032 正文（2.a–h 节） | docs/architecture/adr/0032-zero-loss-rolling-upgrade.md | 节齐全 |
+  | 2 | 撰写 0032 正文（2.a–i 节） | docs/architecture/adr/0032-zero-loss-rolling-upgrade.md | 节齐全 |
   | 3 | 自检 draft 措辞与裁决边界 | 检查记录 | 无"已裁决"自称；无重开已裁决项 |
   | 4 | make gate | tally | 1428 passed, 1 skipped |
 
