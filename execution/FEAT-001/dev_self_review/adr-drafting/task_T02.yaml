@@ -9,6 +9,12 @@ findings:
     纯文档格式 scope、无行为/契约/覆盖影响，按 hard_constraints 块 C doc-only 上限定 minor。
     要求结果：规格行格式对齐实际 4 列；说明 draft ADR 尚未入 system-architecture §0 ledger
     时 §0 格的取值先例（0031 行用 REQ 引用、0000 行用 —），由实现者按先例择一并记录。
-  what_is_done: ''
-  status: pending
-  done: false
+  what_is_done: |-
+    --- round 1 (2026-11-24) ---
+    处置：update_requirement.py 重写 T02 task_requirement §2。行格式对齐磁盘实际
+    表头 | ADR | Decision | §0 | Status |（锚点：docs/architecture/adr/README.md
+    "## Register" 表头 + 0031/0025 先例行）；删除不存在的日期列表述（日期在 ADR 正文
+    Date bullet）；§0 格按 0031 先例取 REQ-NF-19 引用并注明 ledger 登记留维护者。
+    复核：重读磁盘修订稿与 README 表头逐列比对一致，原格式偏差已消除。
+  status: done
+  done: true

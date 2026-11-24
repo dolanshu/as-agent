@@ -11,8 +11,14 @@ task_requirement: |
     （ADR-0032 须可经索引发现）。
 
   ## 2. 设计（现状 → 目标 → 实现逻辑）
-  - 现状：README 登记表止于 0031。目标：append 0032 行（编号/标题/状态 draft/日期），
-    既有行字节不变（append-only，hard_constraints.md 块 B）。
+  - 现状：README 登记表止于 0031。目标：按实际表头 | ADR | Decision | §0 | Status |
+    append 0032 行（符号锚点：docs/architecture/adr/README.md "## Register" 表头；
+    先例行 0031/0025）——ADR 列 = [0032](0032-zero-loss-rolling-upgrade.md) 链接、
+    Decision 列 = 一句决策摘要（标注 draft 提案）、§0 列 = 该 ADR 尚未入
+    system-architecture.md §0 ledger，按先例取 REQ 引用（0031 行先例：REQ-F-8）
+    填 REQ-NF-19 并在备注/正文说明 ledger 登记留维护者、Status 列 = draft。
+    无日期列（表头无此列，日期在 ADR 正文 Date bullet）。既有行字节不变
+    （append-only，hard_constraints.md 块 B）。
   - 校验 ADR-0032 正文 Related/Evidence 节全部相对链接在磁盘可解析。
   - 并发安全：doc-only，无共享状态。
 

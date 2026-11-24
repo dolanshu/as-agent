@@ -3,15 +3,14 @@ type: dev-self-review
 total_tasks: 3
 total_findings: 5
 status:
-  done: 2
-  pending: 3
+  done: 3
+  pending: 2
 by_category:
   adr-drafting:
     total_tasks: 2
     total_findings: 3
     status:
-      done: 2
-      pending: 1
+      done: 3
   build-and-verify:
     total_tasks: 1
     total_findings: 2
