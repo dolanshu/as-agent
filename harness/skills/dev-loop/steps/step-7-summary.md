@@ -92,7 +92,7 @@ Then ask via the approval gate (single-select):
 Path and required shape: [`loop_final_summary.md`](../../../common/reference/loop_final_summary.md) (`mkdir -p output` first). dev-loop declares these fillings:
 
 - **Header bullets (Step-0 inputs surfaced verbatim):** feature-id, requirement file, allowlist prefixes, solution option (label or "(skipped)"), branch + `loop_base_ref`, task_parallel_count.
-- **Code-changes table (extra section, after the header bullets):** the step-3 metrics table with the definitions of Total / Excluding UT / Excluding UT & comments as documented in `count_diff_lines.py -h` (single source — do not paraphrase the classification rules from memory).
+- **Code-changes table (extra section, after the header bullets):** the step-3 metrics table with the definitions of Total / Excluding UT / Excluding UT & comments as documented in the `count_diff_lines.py` module docstring (single source — do not paraphrase the classification rules from memory; `-h` carries only the summary + exit codes since F3).
 - **Big-step timing rows:** Steps 0–7 per the SKILL.md index; Notes counters — Step 2: `tasks_planned=<N>`; Step 3: `rounds_run=<N>`; Step 4: `tasks_implemented=<N>`; Step 5: `rounds_run=<N>`; Step 6: `rounds_run=<N>`; Step 7: `summary=<path>, round=<roundNNN or "(skipped)">`.
 - **Outcome bullets:**
   - `Final exit reason` — carried from Step 5's "Final summary contribution".
@@ -102,7 +102,7 @@ Path and required shape: [`loop_final_summary.md`](../../../common/reference/loo
 
 ### 7. Archive the round (only on `approve`)
 
-`archive_round.py` is landed (Phase 3); its `-h` is the canonical contract — re-read it before calling. From the repo root:
+`archive_round.py` is landed (Phase 3); its module docstring is the canonical contract (`-h` shows the compact summary + exit codes — F3) — re-read it before calling. From the repo root:
 
 ```bash
 uv run --with pyyaml python harness/common/script/cli/archive_round.py \

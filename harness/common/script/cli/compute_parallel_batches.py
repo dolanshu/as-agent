@@ -129,7 +129,13 @@ ROOT = os.path.dirname(HERE)
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from common.cli_utils import add_feature_id, add_type, csv_list, make_parser
+from common.cli_utils import (
+    add_feature_id,
+    add_type,
+    compact_epilog,
+    csv_list,
+    make_parser,
+)
 from common.feature_paths import PLAN_TYPES, is_valid_task_id
 from common.task_model import iter_tasks, parse_task_id
 
@@ -144,7 +150,7 @@ def _build_parser():
             "batches run sequentially. Cycles are surfaced as a "
             "plan-quality blocker (exit 3)."
         ),
-        epilog=__doc__,
+        epilog=compact_epilog(__doc__, "compute_parallel_batches.py"),
     )
     add_type(parser, choices=PLAN_TYPES)
     add_feature_id(parser)

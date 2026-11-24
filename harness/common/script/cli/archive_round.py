@@ -106,7 +106,7 @@ ROOT = os.path.dirname(HERE)
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from common.cli_utils import add_feature_id, make_parser
+from common.cli_utils import add_feature_id, compact_epilog, make_parser
 from common.feature_paths import (
     DEV_PLAN_DIR,
     DEV_SELF_REVIEW_DIR,
@@ -140,7 +140,7 @@ def _build_parser():
             "Run AFTER the loop Summary step, BEFORE the critic skill. "
             "Existing round dirs are never overwritten (no --force)."
         ),
-        epilog=__doc__,
+        epilog=compact_epilog(__doc__, "archive_round.py"),
     )
     add_feature_id(parser)
     parser.add_argument(

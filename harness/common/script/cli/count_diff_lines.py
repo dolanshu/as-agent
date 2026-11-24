@@ -103,6 +103,15 @@ import subprocess
 import sys
 from pathlib import Path
 
+# WHY(F3): same sys.path bootstrap as the sibling CLIs so the shared
+# compact-epilog helper is importable from any working directory.
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+from common.cli_utils import compact_epilog
+
 UT_DIR_TOKENS = (
     "/test/", "/tests/", "/ut/", "/unit_tests/", "/__tests__/",
     "/cm-test/", "/ft/",
@@ -319,7 +328,7 @@ def _build_parser():
             "report can show three rolling totals (total, "
             "excluding-UT, excluding-UT-and-comment)."
         ),
-        epilog=__doc__,
+        epilog=compact_epilog(__doc__, "count_diff_lines.py"),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(

@@ -51,7 +51,7 @@ Findings keep the schema-mandated literal prefix `[severity: critical|major|mino
 
 ## CLI scripts
 
-→ See [`loop_cli_scripts.md`](../../common/reference/loop_cli_scripts.md). Invocation from the repo root: `uv run --with pyyaml python harness/common/script/cli/<script>.py` (`-h` first — it is the canonical contract).
+→ See [`loop_cli_scripts.md`](../../common/reference/loop_cli_scripts.md). Invocation from the repo root: `uv run --with pyyaml python harness/common/script/cli/<script>.py` (`-h` first for the compact summary + exit codes, then read the module docstring in full — it is the canonical contract; WHY(F3): long `-h` output was truncated by IDE terminal capture, a file read never truncates).
 
 ## Hard constraints honoured by every subagent
 
@@ -76,7 +76,7 @@ Walk these one at a time, gating on user `approve` / `revise` between every tran
 - **Step 4 — Implement.** Dispatch ONE `implementer` per `pending` plan task, STRICTLY SEQUENTIAL (writing parallelism = 1). → [`steps/step-4-implement.md`](steps/step-4-implement.md)
 - **Step 5 — Task-Review (multi-round; HARD RULE applies).** Each round runs `reviewer` (Scenario: task-review, Scope: per-task) per task in scope, then ONE `reviewer` (Scenario: task-review, Scope: overall) against the whole tree; orchestrator folds severities and either advances to Step 6 (Fix) or exits. → [`steps/step-5-task-review.md`](steps/step-5-task-review.md)
 - **Step 6 — Task-Review-Fix.** Dispatch ONE `fixer` per task with pending/blocked findings, STRICTLY SEQUENTIAL (writing parallelism = 1); always loops back into a fresh Step 5 round. → [`steps/step-6-task-review-fix.md`](steps/step-6-task-review-fix.md)
-- **Step 7 — Summary (no subagent).** Orchestrator verifies the auto-commit trail, computes the lines-changed table (`count_diff_lines.py --repo . --target-branch <loop_base_ref>`), writes the final summary per [`loop_final_summary.md`](../../common/reference/loop_final_summary.md) INCLUDING the pending write-back list (状态词/验收矩阵/VERSION 留维护者), and invokes `archive_round.py --feature-id <fid> --req-version <requirement-file>` for the committed round snapshot (CLI landed; its `-h` is the canonical contract). NO MR creation. Runs ONLY when Step 5's gate chose `declare-done`. → [`steps/step-7-summary.md`](steps/step-7-summary.md)
+- **Step 7 — Summary (no subagent).** Orchestrator verifies the auto-commit trail, computes the lines-changed table (`count_diff_lines.py --repo . --target-branch <loop_base_ref>`), writes the final summary per [`loop_final_summary.md`](../../common/reference/loop_final_summary.md) INCLUDING the pending write-back list (状态词/验收矩阵/VERSION 留维护者), and invokes `archive_round.py --feature-id <fid> --req-version <requirement-file>` for the committed round snapshot (CLI landed; its module docstring is the canonical contract — `-h` carries the compact summary + exit codes, F3). NO MR creation. Runs ONLY when Step 5's gate chose `declare-done`. → [`steps/step-7-summary.md`](steps/step-7-summary.md)
 
 # Final summary
 

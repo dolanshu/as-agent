@@ -8,5 +8,5 @@ Phase 1 已落地（9 个 CLI + `../common/` 10 个依赖模块，源：ntas-ml 
 
 - 从仓根运行（`execution/` 相对 CWD 解析，见 `../common/feature_paths.py` 的 WHY(port) 注记）。
 - 统一入口：`uv run --with pyyaml python harness/common/script/cli/<name>.py …`（workspace 成员不依赖 PyYAML，故用 `--with` 临时注入，不改 pyproject）。
-- 每个 CLI 的完整契约见 `-h`；全链自测记录见 [SELFTEST.md](SELFTEST.md)，复跑：`bash harness/common/script/selftest.sh`。
+- 每个 CLI 的完整契约见其模块 docstring（.py 文件头部，用文件读取通读）；`-h` 输出摘要 + exit codes + 全契约指针（WHY(F3)：防 IDE 终端截断长 -h 输出，见 FEAT-001 retro）。全链自测记录见 [SELFTEST.md](SELFTEST.md)，复跑：`bash harness/common/script/selftest.sh`。
 - 纪律与步骤闸门引用单源：`harness/common/reference/hard_constraints.md`、`loop_cli_scripts.md`。

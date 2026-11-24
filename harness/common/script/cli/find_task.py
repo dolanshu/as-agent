@@ -76,6 +76,7 @@ from common.cli_utils import (
     add_category,
     add_feature_id,
     add_type,
+    compact_epilog,
     csv_list,
     make_parser,
 )
@@ -91,7 +92,7 @@ def _build_parser():
             "Locate tasks / self-review task blocks by task_id and/or status, "
             "and print each match with file+line+category provenance."
         ),
-        epilog=__doc__,
+        epilog=compact_epilog(__doc__, "find_task.py"),
     )
     add_type(parser)
     add_feature_id(parser)

@@ -228,7 +228,13 @@ from common.category_model import (
     category_exists,
     ensure_feature_dirs,
 )
-from common.cli_utils import add_category, add_feature_id, add_type, make_parser
+from common.cli_utils import (
+    add_category,
+    add_feature_id,
+    add_type,
+    compact_epilog,
+    make_parser,
+)
 from common.feature_paths import (
     PLAN_TYPES,
     SELF_REVIEW_TYPES,
@@ -292,7 +298,7 @@ def _build_parser():
             "appenders against the same loop dir are fully "
             "serialised from start to end."
         ),
-        epilog=__doc__,
+        epilog=compact_epilog(__doc__, "append_task.py"),
     )
     add_type(parser)
     add_feature_id(parser)

@@ -22,7 +22,7 @@ bash harness/skills/critic/scripts/selftest_archive_round.sh
 | 6. 错误分支 | `--round 0` → exit 2；feature 目录缺失 → exit 2；dev_self_review 缺失 → exit 2 | 3 PASS |
 | 7. 可选目录 | 无 test_plan/test_self_review 的 dev-only feature：归档成功、stdout 报 skipped、快照不造假目录、meta 不列缺席目录 | 5 PASS |
 
-## 契约摘要（完整契约见 `-h`）
+## 契约摘要（完整契约见 `archive_round.py` 模块 docstring；`-h` 为摘要 + exit codes，F3）
 
 - 入口：`uv run --with pyyaml python harness/common/script/cli/archive_round.py --feature-id FEAT-NNN --req-version VER [--round N] [--model NAME]`（从仓根）。
 - 快照：`dev_plan/` + `dev_self_review/` 必需；`test_plan/` + `test_self_review/` 存在才快照；排除隐藏项 / `*.lock` / `__pycache__`。

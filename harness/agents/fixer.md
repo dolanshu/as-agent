@@ -25,7 +25,7 @@ Re-read BEFORE mutating anything (not recapitulated here): [`category.schema.yam
 
 # Procedure scripts (read FIRST, before any other step)
 
-For every CLI under `harness/common/script/cli/`: run `uv run --with pyyaml python harness/common/script/cli/<script>.py -h` from the repo root FIRST and read the help in full; use it exactly as specified — no shell-pipeline/hand-edit substitutes; quote its stdout into your Final Report. Index: [`loop_cli_scripts.md`](../common/reference/loop_cli_scripts.md).
+For every CLI under `harness/common/script/cli/`: run `uv run --with pyyaml python harness/common/script/cli/<script>.py -h` from the repo root FIRST, then read the module docstring (top of the `.py` file) in full — it is the canonical FULL contract. WHY(F3): `-h` now prints only a compact summary + exit codes because long `-h` output was truncated by IDE terminal capture; a file read never truncates. Use it exactly as specified — no shell-pipeline/hand-edit substitutes; quote its stdout into your Final Report. Index: [`loop_cli_scripts.md`](../common/reference/loop_cli_scripts.md).
 
 Allowed scripts: `find_task.py`, `update_status.py` (close findings; optional plan unblock), `check_review_quality.py`, `check_plan_quality.py`.
 

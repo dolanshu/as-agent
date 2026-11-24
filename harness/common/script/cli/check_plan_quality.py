@@ -78,7 +78,7 @@ ROOT = os.path.dirname(HERE)
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from common.cli_utils import add_feature_id, make_parser
+from common.cli_utils import add_feature_id, compact_epilog, make_parser
 from common.feature_paths import (
     CATEGORY_YAML_BASENAME,
     PLAN_TYPES,
@@ -353,7 +353,7 @@ def _build_parser():
             "loop-dir-wide renumber, status invariant, YAML validity). "
             "Works for both dev-plan and test-plan."
         ),
-        epilog=__doc__,
+        epilog=compact_epilog(__doc__, "check_plan_quality.py"),
     )
     sub = parser.add_subparsers(dest="subcommand", required=True)
     for name in ("dedupe", "renumber", "status", "yaml", "all"):

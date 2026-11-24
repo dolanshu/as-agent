@@ -81,6 +81,7 @@ if ROOT not in sys.path:
 from common.cli_utils import (
     add_feature_id,
     add_type,
+    compact_epilog,
     make_parser,
 )
 from common.feature_paths import PLAN_TYPES
@@ -113,7 +114,7 @@ def _build_parser():
             "implementer or appending a new task. Runs under an "
             "exclusive advisory file lock so concurrent updaters serialise."
         ),
-        epilog=__doc__,
+        epilog=compact_epilog(__doc__, "update_requirement.py"),
     )
     add_type(parser, choices=PLAN_TYPES)
     add_feature_id(parser)

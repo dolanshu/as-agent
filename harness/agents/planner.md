@@ -20,7 +20,7 @@ WHY(port): adapted from ntas-ml `dev-solution-subagent.md` + `dev-plan-design-su
 
 For every CLI under `harness/common/script/cli/` you MUST:
 
-1. Run `uv run --with pyyaml python harness/common/script/cli/<script>.py -h` from the repo root FIRST and read the help text in full — it is the canonical contract for inputs, outputs, and exit codes.
+1. Run `uv run --with pyyaml python harness/common/script/cli/<script>.py -h` from the repo root FIRST, then read the module docstring (top of the `.py` file) in full — it is the canonical FULL contract for inputs, outputs, and exit codes. WHY(F3): `-h` prints only a compact summary + exit codes because long `-h` output was truncated by IDE terminal capture; a file read never truncates.
 2. Use the mandated script exactly as specified. Do NOT substitute shell pipelines (`sed`, `awk`, ad-hoc Python) or hand-edits — the scripts enforce schema invariants and file:line provenance that side-channel edits silently break.
 3. Quote the script's stdout into your Final Report.
 

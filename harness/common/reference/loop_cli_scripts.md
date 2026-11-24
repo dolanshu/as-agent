@@ -12,7 +12,7 @@ Run from the repo root (`execution/` resolves relative to CWD — see the WHY(po
 uv run --with pyyaml python harness/common/script/cli/<script>.py -h
 ```
 
-`-h` is the canonical contract for each script (inputs, outputs, exit codes, lock semantics, schema invariants enforced). Dependencies are stdlib + PyYAML only; PyYAML is injected via `uv run --with pyyaml` (no workspace member depends on it, `pyproject.toml` stays untouched). Full-chain selftest: [`../script/cli/SELFTEST.md`](../script/cli/SELFTEST.md); re-run with `bash harness/common/script/selftest.sh`.
+The canonical FULL contract for each script is its **module docstring** (inputs, outputs, exit codes, lock semantics, schema invariants enforced) — read the top of the `.py` file in full before first use. `-h` prints a compact summary + the exit codes verbatim + a pointer to that docstring. WHY(F3, FEAT-001 retro): the old `epilog=__doc__` help ran 100–300 lines and IDE terminal capture truncated it mid-contract, so agents read PARTIAL contracts believing them complete; a file read never truncates. The read-the-full-contract-before-use discipline is UNCHANGED. Dependencies are stdlib + PyYAML only; PyYAML is injected via `uv run --with pyyaml` (no workspace member depends on it, `pyproject.toml` stays untouched). Full-chain selftest: [`../script/cli/SELFTEST.md`](../script/cli/SELFTEST.md); re-run with `bash harness/common/script/selftest.sh`.
 
 The loop-wide invocation rules (`--type` flag, hand-edit prohibition, mutating-CLI flock model) live in [`hard_constraints.md`](hard_constraints.md). Each subagent definition declares its own additional allowed scripts; those are out of scope for this index.
 
@@ -27,3 +27,4 @@ The loop-wide invocation rules (`--type` flag, hand-edit prohibition, mutating-C
 - `check_review_quality.py` — lint / normalise the self-review tree (`merge`, `status`, `yaml`, `all`). Never renumbers.
 - `count_diff_lines.py` — count changed lines in `git diff <target-ref>..<source-ref>` with UT-file and comment-only classification; returns `total`, `ex_ut`, `ex_ut_ex_comment` for the Summary step table.
 - `unwrap_md.py` — undo manual line-wraps in harness markdown (preserves frontmatter, headings, fences, tables, quotes); `--check` exits 1 when a file would change.
+- `archive_round.py` — snapshot the committed loop trees into `execution/<fid>/roundNNN/` + `round_meta.yaml` comparability fields (Phase 3; invoked by dev-loop Step 7, audited by the critic skill). **Exit 3 = target round dir already exists** — history preservation, no `--force`. WHY: index completed to match the 10 CLIs actually on disk (the Phase 1 index predated archive_round).

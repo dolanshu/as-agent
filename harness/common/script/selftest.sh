@@ -50,6 +50,14 @@ for f in find_task append_task update_status update_requirement \
          count_diff_lines unwrap_md; do
   expect 0 "-h $f" cli "$f" -h
 done
+# WHY(F3): -h is now a compact summary + exit codes + full-contract pointer
+# (long epilog=__doc__ output was truncated by IDE terminal capture). Assert
+# the compact form still carries the exit-code contract and the pointer.
+expect 0 "-h update_status (compact epilog probe)" cli update_status -h
+assert_grep "F3: -h keeps EXIT CODES section" "EXIT CODES" "$SANDBOX/last.out"
+assert_grep "F3: -h points at full contract" "FULL CONTRACT" "$SANDBOX/last.out"
+expect 0 "-h archive_round (compact epilog probe)" cli archive_round -h
+assert_grep "F3: exit-3 refusal stays in -h" "3 — target round dir already exists" "$SANDBOX/last.out"
 
 echo "== 2. append_task: dev-plan categories + global contiguous ids =="
 expect 0 "append T01 (auto-create cat-a / C01)" cli append_task --type dev-plan \

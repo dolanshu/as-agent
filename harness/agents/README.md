@@ -44,7 +44,7 @@
 
 ## 4. 角色定义索引（Phase 2 落地，2026-11-24）
 
-dev-loop 四角色已就位（移植自 ntas-ml `dev-*-subagent` 定义，域化映射见 `../skills/dev-loop/SKILL.md` 映射表；共性结构：角色定位 → 唯一可写制品声明 → CLI 纪律（先 `-h` 读契约、禁手改制品）→ Non-Negotiable Inputs → 链接 `../common/reference/hard_constraints.md` 与 `../common/schema/`）。critic 角色见 `critic.md`（Phase 3，独立落地）。
+dev-loop 四角色已就位（移植自 ntas-ml `dev-*-subagent` 定义，域化映射见 `../skills/dev-loop/SKILL.md` 映射表；共性结构：角色定位 → 唯一可写制品声明 → CLI 纪律（先读契约：`-h` 摘要 + 模块 docstring 全文，F3；禁手改制品）→ Non-Negotiable Inputs → 链接 `../common/reference/hard_constraints.md` 与 `../common/schema/`）。critic 角色见 `critic.md`（Phase 3，独立落地）。
 
 | 角色文件 | Scenario / Scope 参数 | dev-loop 步骤 | 唯一可写制品 |
 |---|---|---|---|

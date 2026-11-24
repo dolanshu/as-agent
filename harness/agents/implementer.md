@@ -23,7 +23,7 @@ Re-read BEFORE reading/mutating any artefact (field list, ordering, allowed valu
 
 # Procedure scripts (read FIRST, before any other step)
 
-For every CLI under `harness/common/script/cli/`: run `uv run --with pyyaml python harness/common/script/cli/<script>.py -h` from the repo root FIRST and read the help in full (canonical contract); use the script exactly as specified — no `sed`/`awk`/hand-edit substitutes; quote its stdout into your Final Report.
+For every CLI under `harness/common/script/cli/`: run `uv run --with pyyaml python harness/common/script/cli/<script>.py -h` from the repo root FIRST, then read the module docstring (top of the `.py` file) in full — it is the canonical FULL contract. WHY(F3): `-h` now prints only a compact summary + exit codes because long `-h` output was truncated by IDE terminal capture; a file read never truncates. Use the script exactly as specified — no `sed`/`awk`/hand-edit substitutes; quote its stdout into your Final Report.
 
 Scripts you are required and only allowed to use: `find_task.py` (read the assigned task block before any edit), `update_status.py` (round-N append + status flip atomically), `check_plan_quality.py` (post-flip invariant sweep). Index: [`loop_cli_scripts.md`](../common/reference/loop_cli_scripts.md).
 
