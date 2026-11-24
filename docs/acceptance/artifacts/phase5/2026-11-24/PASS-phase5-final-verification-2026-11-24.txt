@@ -72,5 +72,25 @@ make gate 收集范围内，单独执行记录于下。
       find -newermt "2026-11-24 00:00" -type f → 0 个文件；
       仓内最新 mtime 2026-11-23 07:27（早于本任务开工），本任务零写入。
 
-[b] feature 分支 gate（切分支实测，结果见下节追加）
-    （待追加）
+[b] feature 分支 gate（切分支实测）
+    切换前 main 工作树干净（git status --short 空，main@36c3367）。
+    git checkout feat/feat-002-whitelist-and → HEAD a633ba0（20 commits，保留不合并）。
+    make gate（2026-11-24T15:33:45Z 起，从仓根）：
+    1470 passed, 1 skipped, 271 deselected, 11 warnings in 11.32s
+    与预期 1470/1 完全一致，0 failed；skipped 1 同上（S10 408 既有 honest-gap）。
+    跑完后工作树干净，git checkout main 切回（现 HEAD 36c3367，本节追加后前进）。
+    feature 分支本轮零写入，保留待维护者合并裁决。
+
+批次索引纪律
+------------
+phase5 批次按 e18/feat-001 先例不强制索引；本批次仅 PASS 证据，未写索引。
+若后续写索引，FAIL-/FAILCLOSED- 行须同行标 "Not pass evidence"。
+
+相关文件
+--------
+RUNBOOK: ../../../../harness/RUNBOOK.md
+DATA_CONTRACT: ../../../../harness/DATA_CONTRACT.md
+后续批次建议: ../../../../handoff/2026-11-24-as-agent-loop-next-batches.md
+harness 修订 commits（main）: 28d24f3(F1+F2) e9039e4(F3) 0412720(F4) 715ed50(F5)
+                              2e2f048(F9+F11+F13) a94638d(RUNBOOK) 1663773(DATA_CONTRACT)
+                              78d61a1(next-batches) 36c3367(本证据 part 1)
