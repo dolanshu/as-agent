@@ -1,0 +1,128 @@
+# Schema: execution/<feature-id>/dev_plan/<category-name>/task_T<NN>.yaml
+#
+# WHY(port): ported from ntas-ml tas_dev/.cursor/common/schema/ in
+# Phase 1. Only change: tooling paths .cursor/common/… →
+# harness/common/… to match this repo's layout. All structural rules
+# (task_id global contiguity, depends_on rules, status/done invariant,
+# field ownership) are UNCHANGED — they are domain-neutral.
+#
+# Single source of truth for the shape of a dev-loop plan task
+# file. One YAML file per task; the file IS the task. Multiple
+# tasks per category live as sibling `task_T<NN>.yaml` files
+# under the same category directory.
+#
+# Layout this file participates in:
+#
+#   execution/<feature-id>/dev_plan/<category-name>/category.yaml  ← see category.schema.yaml
+#   execution/<feature-id>/dev_plan/<category-name>/task_T01.yaml  ← THIS FILE
+#   execution/<feature-id>/dev_plan/<category-name>/task_T02.yaml
+#   execution/<feature-id>/dev_self_review/<category-name>/task_T01.yaml  ← matching review
+#
+# Owned and consumed by dev-loop. Test-loop has its own schema at
+# `harness/common/schema/test-plan.schema.yaml` — do NOT cross-cite
+# the two. Every dev-loop subagent that reads, writes, or mutates a
+# plan task file MUST cite this schema (path:
+# `harness/common/schema/dev-plan.schema.yaml`) instead of inlining
+# its own version.
+#
+# Top-level shape: ONE YAML mapping per file (NOT a list). The
+# mapping carries EXACTLY the fields below, in the order shown.
+# No extra fields are permitted. Two-space indentation; block-
+# scalar style (`|`) for any multi-line string.
+#
+# Task ID rules:
+# - `T<NN>`-style, zero-padded to 2 digits.
+# - **Loop-dir-wide contiguity**: `task_id` is GLOBALLY UNIQUE across
+#   the entire `execution/<feature-id>/dev_plan/` tree. Across every
+#   category directory under that plan tree, the `task_id` values
+#   must be monotonically increasing and contiguous starting at `T01`,
+#   walked in category-id order (`C01` first, then `C02`, …) and within
+#   each category in current task_id order. The category dir is purely
+#   organisational; it does NOT create a separate id namespace.
+#   So `task_id` ALONE — without the category — is enough to identify
+#   a plan task within a feature.
+# - The file name `task_T<NN>.yaml` MUST match the `task_id`
+#   value inside. Closing id gaps / dropping dupes (renumbering)
+#   renames files on disk; it is OPT-IN — performed only on demand
+#   by `harness/common/script/cli/check_plan_quality.py renumber
+#   --fix-id-gap`, never as a side effect of a routine quality
+#   sweep, so a transient gap is tolerated until you ask to close it.
+# - Renumbering propagates into the matching self-review tree
+#   under `execution/<feature-id>/dev_self_review/<category-name>/`
+#   (file renames + in-file `task_id:` rewrites). See
+#   `check_plan_quality.py renumber --fix-id-gap`.
+#
+# Status field rules (status / done invariant):
+# - `status: pending`  → `done: false`
+# - `status: blocked`  → `done: false`
+# - `status: done`     → `done: true`
+# Violations are fixed by `check_plan_quality.py status` (which
+# normalises `done` from `status`).
+#
+# Field semantics:
+# - `task_id`: see Task ID rules above. MUST match the filename.
+# - `name`: short imperative title (≤80 chars).
+# - `depends_on`: REQUIRED YAML list of `task_id` strings (each in
+#   `T<NN>` shape) that THIS task depends on (HARD backward
+#   dependencies — every listed task MUST land before this task can
+#   compile / link / pass). The list is set ONCE by the planner via
+#   `append_task.py --task-json`; an empty list `[]` means the task
+#   has no dependencies (e.g. a foundation task or a fully
+#   independent task). Every entry MUST reference a sibling task_id
+#   that exists (or is being created) in the SAME `execution/<feature-id>/dev_plan/`
+#   loop dir; cross-loop references (test_plan ⇆ dev_plan) are
+#   forbidden because dev-plan and test-plan counters are
+#   independent. Forward dependencies / informational interactions
+#   stay in the prose `task_requirement` (do NOT add them to
+#   `depends_on` — that field is for HARD compile/link / land-order
+#   order only). Used by `compute_parallel_batches.py` to derive a
+#   topological batch list so the orchestrator (`dev-loop` skill)
+#   can run independent tasks in parallel under its
+#   `task_parallel_count` knob. Higher-numbered ids ARE allowed in
+#   `depends_on` (e.g. a documentation-only T05 that points at the
+#   functional T09 that subsumed it); the parallel-batch script and
+#   `check_plan_quality.py` detect any cyclic dependency that the
+#   numeric ordering can no longer rule out, and surface it as a
+#   plan-quality finding the planner / reviewer must resolve.
+#   Self-references and duplicate entries are rejected outright by
+#   `append_task.py`.
+# - `task_requirement`: block-scalar spec for THIS task only — every
+#   file:line, function, up-layer caller, scenario, and validator the
+#   implementer must cover. Set once by the planner; the only
+#   post-planning mutations are the `update_requirement.py` rewrites
+#   issued by `dev-plan-review-subagent` (paired with a finding,
+#   per its "Optional `task_requirement` rewrite" section). The
+#   dev-task-implement / review / review-fix subagents NEVER mutate
+#   this field, and the dev-loop never re-spawns the designer to
+#   re-issue the plan.
+# - `what_is_done`: append-only audit trail written by
+#   `dev-task-implement-subagent` (and per-finding rounds appended by
+#   `dev-task-review-fix-subagent` only on the corresponding
+#   self-review entry, not here). Empty string at planning time; each
+#   implementation round appends a `--- round N (YYYY-MM-DD) ---`
+#   separator followed by a factual record of the round's work.
+# - `status`: lifecycle marker — `pending` (planner default; awaiting
+#   implementation), `done` (implementer satisfied every clause + all
+#   review rounds passed), `blocked` (cannot progress: plan-review
+#   raised a blocker, or a runtime/infra blocker was hit).
+# - `done`: derived boolean (see status / done invariant). Kept for
+#   backwards-compatible tooling and quick filters.
+
+task_id: T01
+name: short imperative title
+depends_on: []            # REQUIRED YAML list of `T<NN>` ids this
+                          # task depends on; empty list `[]` for
+                          # tasks with no dependencies. See the
+                          # "Field semantics" section above.
+task_requirement: |
+  Multi-line block scalar.
+  - Spec for THIS task only.
+  - List every file:line range to be modified, every function to be
+    added/changed, every up-layer caller to be re-verified, every
+    scenario the implementer must cover, and every validator to run.
+  - If the task is part of an option-aligned plan, cite the section
+    of `execution/<feature-id>/solution.md` that motivates it
+    (e.g. "[Option D, §3.2 sweep helper]").
+what_is_done: ""
+status: pending
+done: false

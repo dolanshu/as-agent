@@ -1,0 +1,118 @@
+# Schema: execution/<feature-id>/<loop>_self_review/<category-name>/task_T<NN>.yaml
+#
+# WHY(port): ported from ntas-ml tas_dev/.cursor/common/schema/ in
+# Phase 1. Changes: (1) tooling paths .cursor/common/… →
+# harness/common/…; (2) the finding severity-prefix convention was
+# lifted INTO this schema (it previously lived only in the ntas
+# reviewer-agent definition) so the authoritative contract is
+# self-contained. All structural rules are UNCHANGED.
+#
+# Single source of truth for the shape of a self-review task file.
+# It is shared by BOTH loop kinds:
+#   - dev-loop  → execution/<feature-id>/dev_self_review/<category-name>/task_T<NN>.yaml
+#   - test-loop → execution/<feature-id>/test_self_review/<category-name>/task_T<NN>.yaml
+#
+# One YAML file per task block; the file IS the task block. The
+# `dev_self_review` / `test_self_review` directory tree mirrors
+# the corresponding plan-side tree (`dev_plan` / `test_plan`) — the
+# same `<category-name>` directories appear on both sides, and
+# every `task_T<NN>.yaml` on the self-review side has a 1:1
+# counterpart on the plan side.
+#
+# Category metadata is NOT duplicated on the self-review side —
+# the authoritative `category.yaml` lives only under
+# `<loop>_plan/<category-name>/`; the matching
+# `<loop>_self_review/<category-name>/` directory contains only
+# task files.
+#
+# Every subagent that reads, writes, or mutates a self-review
+# task file MUST cite this schema (path:
+# `harness/common/schema/self-review.schema.yaml`) instead of
+# inlining its own version.
+#
+# Top-level shape: ONE YAML mapping per file (NOT a list, NOT a
+# wrapper with `feature_id:` + `tasks:`). The mapping carries
+# EXACTLY the fields below, in the order shown. Two-space
+# indentation; block-scalar style (`|`) for multi-line strings.
+#
+# Note: the pre-refactor schema wrapped task blocks in a top-level
+# `feature_id:` + `tasks:` mapping. That wrapper is GONE — the
+# `feature_id` is now implicit in the file's path, and each task
+# block is its own document.
+#
+# File-level field semantics:
+# - `task_id`: matches the corresponding entry in the matching
+#   plan file
+#   (`execution/<feature-id>/dev_plan/<category>/task_T<NN>.yaml`
+#   for dev-loop, see `harness/common/schema/dev-plan.schema.yaml`;
+#   `execution/<feature-id>/test_plan/<category>/task_T<NN>.yaml`
+#   for test-loop, see `harness/common/schema/test-plan.schema.yaml`).
+#   `task_id` is GLOBALLY UNIQUE within one plan / review tree
+#   (loop-dir-wide contiguity per the plan schemas) — category dirs
+#   are organisational only, NOT a separate id namespace. The file
+#   name `task_T<NN>.yaml` MUST equal the inner `task_id` value.
+#   Must remain in sync after any renumbering performed by
+#   `check_plan_quality.py renumber --fix-id-gap` (opt-in; when
+#   run it renames matching self-review task files automatically).
+# - `findings`: REQUIRED list of finding objects (see below).
+#   Empty list means the reviewer found nothing actionable for
+#   the task (still emit `findings: []` — never omit the key).
+#
+# Finding object field semantics + invariants:
+# - `finding_requirement`: block-scalar description of what the
+#   reviewer expected to find (the implicit acceptance criterion
+#   that was violated, with verbatim citations of req.txt /
+#   solution.md / plan task file clauses where applicable, and —
+#   for test-loop — a citation of the iron rule "Test case MUST
+#   design for failure to expose bugs" when relevant). Set once
+#   by the reviewer; NEVER mutated afterwards.
+#   SEVERITY PREFIX (WHY(port): lifted verbatim from the ntas
+#   dev-task-review-subagent definition — this is a domain-neutral
+#   reviewer contract, kept unchanged):
+#   - EVERY finding_requirement MUST begin with the literal prefix
+#     `[severity: critical|major|minor] — ` (note the em-dash and
+#     trailing space) on its FIRST line.
+#   - Rubric: critical = functional bug / requirement violation /
+#     build breakage; major = needs significant rework or missing
+#     coverage; minor = cosmetic / naming / comments.
+#   - The reviewer's Final Report must end with a machine-readable
+#     line `max_finding_severity = critical|major|minor|none`.
+#   - Gating matrix (HARD-RULE): critical/major → mandatory
+#     Fix + Re-Review; minor → human discretion; none → converged.
+#   - Anti-noise rules (symbol anchors, rubric-only severity
+#     citations, doc-only cap) live in
+#     `harness/common/reference/hard_constraints.md` — cite, do not
+#     restate.
+# - `what_is_done`: append-only audit trail written by the
+#   matching review-fix subagent (`dev-task-review-fix-subagent`
+#   for dev-loop, `test-case-review-fix-subagent` for test-loop).
+#   Empty string when the finding is first filed; each fix round
+#   appends a `--- round N (YYYY-MM-DD) ---` separator followed
+#   by a factual record of the fix.
+# - `status`: lifecycle marker for the finding — `pending` (filed,
+#   not yet fixed), `done` (fixed and verified), `blocked` (cannot
+#   fix: scope is wrong / infra blocker / requires user decision),
+#   `disagreed` (reviewer's finding rejected on the evidence and
+#   closed without a code fix — reserved for the review-fix
+#   subagents).
+# - `done`: derived boolean (status `done` ⇔ done `true`; status
+#   `pending` / `blocked` / `disagreed` ⇔ done `false`).
+#   Normalised by `check_review_quality.py status`.
+
+task_id: T01
+findings:
+  - finding_requirement: |
+      [severity: minor] — Multi-line block scalar describing the
+      implicit acceptance criterion that was violated. The first
+      line MUST carry the literal severity prefix (see above).
+      - Cite the req.txt RQ-numbered clause (or solution.md
+        section, or the plan task file's `task_requirement`
+        clause) the implementation deviated from.
+      - For test-loop findings, cite the iron rule when the
+        violation is about insufficient bug-exposure assertions
+        ("Test case MUST design for failure to expose bugs").
+      - State, in plain language, what the reviewer expected the
+        implementation to look like.
+    what_is_done: ""
+    status: pending
+    done: false

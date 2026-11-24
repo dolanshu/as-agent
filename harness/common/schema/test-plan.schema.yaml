@@ -1,0 +1,255 @@
+# Schema: execution/<feature-id>/test_plan/<category-name>/task_T<NN>.yaml
+#
+# WHY(port): ported from ntas-ml tas_dev/.cursor/common/schema/ in
+# Phase 1. Changes, each marked WHY(port) inline:
+# (1) tooling paths .cursor/common/… → harness/common/…;
+# (2) ntas test-domain words (Robot Framework / .robot / robot.sh /
+#     tafe / sbl / <robot-case-set>) replaced with this repo's pytest
+#     layered semantics (markers: unit / contract / integration /
+#     e2e, runner: uv run pytest -m <layer>);
+# (3) requirement-id examples NTASFM13193.RQxxxx → FEAT-NNN.RQxxxx /
+#     REQ-* per docs/requirements/features.md;
+# (4) passed_commit KEPT with its four update rules intact — they
+#     are domain-neutral git rules; "test-case repo" now means THIS
+#     monorepo. Field NAMES (addressed_requirement,
+#     test_case_reference, passed_commit) are UNCHANGED because
+#     append_task.py / update_status.py validate them verbatim.
+# Final test-loop wiring (testbed simulators, layer selection) is
+# deferred to Phase 2 test-loop; structural rules here are authoritative.
+#
+# Single source of truth for the shape of a test-loop plan task
+# file (one test case, or a tightly-related TC cluster, per file).
+# One YAML file per task; the file IS the task. Multiple tasks per
+# category live as sibling `task_T<NN>.yaml` files under the same
+# category directory.
+#
+# Layout this file participates in:
+#
+#   execution/<feature-id>/test_plan/<category-name>/category.yaml  ← see category.schema.yaml
+#   execution/<feature-id>/test_plan/<category-name>/task_T01.yaml  ← THIS FILE
+#   execution/<feature-id>/test_plan/<category-name>/task_T02.yaml
+#   execution/<feature-id>/test_self_review/<category-name>/task_T01.yaml  ← matching review
+#
+# Owned and consumed by test-loop. Dev-loop has its own schema at
+# `harness/common/schema/dev-plan.schema.yaml` — do NOT cross-cite
+# the two. Every test-loop subagent that reads, writes, or mutates a
+# plan task file MUST cite this schema (path:
+# `harness/common/schema/test-plan.schema.yaml`) instead of inlining
+# its own version.
+#
+# Top-level shape: ONE YAML mapping per file (NOT a list). The
+# mapping carries EXACTLY the fields below, in the order shown.
+# No extra fields are permitted. Two-space indentation; block-
+# scalar style (`|`) for any multi-line string.
+#
+# Task ID rules:
+# - `T<NN>`-style, zero-padded to 2 digits.
+# - **Loop-dir-wide contiguity**: `task_id` is GLOBALLY UNIQUE across
+#   the entire `execution/<feature-id>/test_plan/` tree. Across every
+#   category directory under that plan tree, the `task_id` values
+#   must be monotonically increasing and contiguous starting at `T01`,
+#   walked in category-id order (`C01` first, then `C02`, …) and within
+#   each category in current task_id order. The category dir is purely
+#   organisational; it does NOT create a separate id namespace.
+#   So `task_id` ALONE — without the category — is enough to identify
+#   a plan task within a feature. Counters are INDEPENDENT between
+#   dev-plan and test-plan: dev-plan may run T01..T20 while test-plan
+#   starts again at T01.
+# - The file name `task_T<NN>.yaml` MUST match the `task_id`
+#   value inside. Closing id gaps / dropping dupes (renumbering)
+#   renames files on disk; it is OPT-IN — performed only on demand
+#   by `harness/common/script/cli/check_plan_quality.py renumber
+#   --fix-id-gap`, never as a side effect of a routine quality
+#   sweep, so a transient gap is tolerated until you ask to close it.
+# - Renumbering propagates into the matching self-review tree
+#   under `execution/<feature-id>/test_self_review/<category-name>/`
+#   (file renames + in-file `task_id:` rewrites). See
+#   `check_plan_quality.py renumber --fix-id-gap`.
+#
+# Status field rules (status / done invariant):
+# - `status: pending`  → `done: false`
+# - `status: blocked`  → `done: false`
+# - `status: done`     → `done: true`
+# Violations are fixed by `check_plan_quality.py status` (which
+# normalises `done` from `status`).
+#
+# Field semantics:
+# - `task_id`: see Task ID rules above. MUST match the filename.
+# - `name`: short imperative title (≤80 chars).
+# - `depends_on`: REQUIRED YAML list of `task_id` strings (each in
+#   `T<NN>` shape) that THIS test-plan task depends on (HARD
+#   backward dependencies — every listed task MUST land before this
+#   test case can run end-to-end). The list is set ONCE by the
+#   planner via `append_task.py --task-json`; an empty list `[]`
+#   means the test case has no dependencies on other test-plan
+#   tasks (e.g. a standalone TC or a foundation test). Every entry
+#   MUST reference a sibling task_id that exists (or is being
+#   created) in the SAME `execution/<feature-id>/test_plan/` loop
+#   dir; cross-loop references (test_plan ⇆ dev_plan) are
+#   forbidden because dev-plan and test-plan counters are
+#   independent. Forward dependencies / informational interactions
+#   stay in the prose `task_requirement`. Used by
+#   `compute_parallel_batches.py` to derive a topological batch
+#   list so the orchestrator (`test-loop` skill) can run
+#   independent tasks in parallel under its `task_parallel_count`
+#   knob. Higher-numbered ids ARE allowed in `depends_on` (e.g. a
+#   documentation-only TC that points at a later functional TC that
+#   subsumed it); the parallel-batch script and
+#   `check_plan_quality.py` detect any cyclic dependency that the
+#   numeric ordering can no longer rule out, and surface it as a
+#   plan-quality finding the planner / reviewer must resolve.
+#   Self-references and duplicate entries are rejected outright by
+#   `append_task.py`.
+# - `addressed_requirement`: REQUIRED, NON-EMPTY YAML list of
+#   strings. Each entry names ONE requirement clause from the
+#   user-supplied requirement file (the orchestrator passes its
+#   path as `<requirement-file>`) that THIS test case is designed
+#   to verify — e.g. `FEAT-001.RQ0010` (WHY(port): ntas
+#   NTASFM13193.RQxxxx replaced by this repo's FEAT-NNN / REQ-*
+#   identifiers registered in docs/requirements/features.md). This is the
+#   feature-test traceability anchor: the planner sets it once;
+#   the implement / review / review-fix subagents read it to keep
+#   the test case pinned to the exact requirement clause(s) it
+#   addresses and NEVER drift beyond them (the requirement is both
+#   the ceiling and the floor of the assertions). Use the verbatim
+#   RQ identifier(s) as they appear in `<requirement-file>`; if the
+#   requirement file does not number its clauses, use the shortest
+#   unambiguous heading / quote that identifies the clause. The
+#   list MUST be non-empty — a feature-test task that addresses no
+#   requirement clause has no reason to exist in this loop. Set
+#   once by the planner via `append_task.py --task-json`; the only
+#   post-planning mutation is an `update_requirement.py` rewrite
+#   issued by a plan-review subagent (paired with a finding).
+#   `append_task.py` validates: present, a list, non-empty, every
+#   entry a non-empty string, no duplicates.
+# - `test_case_reference`: REQUIRED, NON-EMPTY YAML list of
+#   strings. Each entry names ONE existing pytest test (from the
+#   user-supplied existing test set — the orchestrator passes its
+#   path as `<existing-test-set>`) that THIS test case was adapted
+#   from / inspired by — e.g. `tests/unit/test_config_loader.py`
+#   or `tests/unit/test_config_loader.py::test_defaults` (path,
+#   optionally `::<test name>`, relative to `<existing-test-set>`).
+#   WHY(port): ntas mined a Robot Framework regression-case set;
+#   this repo mines its existing pytest suite (unit / contract /
+#   integration / e2e layers) instead. The provenance rule itself
+#   is domain-neutral and KEPT: the planner mines
+#   `<existing-test-set>` for the closest existing test(s), then
+#   the implementer ADAPTS / EXTENDS them to exercise the new
+#   feature. It is FORBIDDEN to ship a verbatim copy of a
+#   referenced test — an unchanged regression test is out of scope
+#   for this loop. `test_case_reference` records provenance so the
+#   reviewers can confirm (a) the referenced test really exists in
+#   `<existing-test-set>`, and (b) the implemented test is a genuine
+#   feature-test adaptation of it, not a straight copy. The list
+#   MUST be non-empty — even a brand-new scenario is authored by
+#   studying the closest analog(s), so cite the closest one(s).
+#   Set once by the planner; the only post-planning mutation is an
+#   `update_requirement.py` rewrite issued by a plan-review
+#   subagent (paired with a finding). `append_task.py` validates:
+#   present, a list, non-empty, every entry a non-empty string, no
+#   duplicates.
+# - `task_requirement`: block-scalar spec for THIS task only — the
+#   test name(s), the pytest file path, the pytest layer marker
+#   (unit / contract / integration / e2e — WHY(port): replaces the
+#   ntas .robot/tafe runner semantics), the SUT setup, the test
+#   scenario, the concrete assertions, the negative / edge cases,
+#   and the validator (e.g. `uv run pytest -m <layer> <path>`)
+#   the implementer must invoke. Set once by the planner;
+#   the only post-planning mutations are the
+#   `update_requirement.py` rewrites issued by
+#   `test-plan-review-subagent` (paired with a finding, per its
+#   "Optional `task_requirement` rewrite" section). The
+#   test-case-implement / review / review-fix subagents NEVER
+#   mutate this field, and the test-loop never re-spawns the
+#   designer to re-issue the plan.
+# - `what_is_done`: append-only audit trail written by
+#   `test-case-implement-subagent` (and per-finding rounds appended
+#   by `test-case-review-fix-subagent` only on the corresponding
+#   self-review entry, not here). Empty string at planning time;
+#   each implementation round appends a
+#   `--- round N (YYYY-MM-DD) ---` separator followed by a factual
+#   record of the round's work.
+# - `status`: lifecycle marker — `pending` (planner default; awaiting
+#   implementation), `done` (implementer satisfied every clause + all
+#   review rounds passed), `blocked` (cannot progress: plan-review
+#   raised a blocker, or a runtime/infra blocker was hit).
+# - `done`: derived boolean (see status / done invariant). Kept for
+#   backwards-compatible tooling and quick filters.
+# - `passed_commit`: REQUIRED string. Two legal forms:
+#     - the literal string `none` (the planner's initial value;
+#       means "no PASSing run has been recorded yet"), or
+#     - a full 40-char commit SHA from the repo where the test
+#       file lives (WHY(port): in this monorepo that is THIS repo;
+#       the ntas "test-case repo" indirection is gone, rules kept).
+#   The planner (`test-case-plan-design-subagent`) MUST emit every
+#   initial task with `passed_commit: none`. The orchestrator
+#   (`test-loop` skill, Step 3 — the orchestrator-side recommendation
+#   append at the tail of each Plan-Review round) MUST set
+#   `passed_commit: none` when it commits a recommended new
+#   test-plan task via `append_task.py`. Subsequent transitions away from `none`
+#   happen ONLY through `update_status.py` calls made by
+#   `test-case-implement-subagent` (first PASS) or
+#   `test-case-review-fix-subagent` (subsequent PASS after a
+#   review-driven fix). Records the commit whose tree contains
+#   the test source that produced the PASS run, so a future
+#   reviewer can check out exactly that tree and re-run the test.
+#   Update rules — applied by `update_status.py` when called with
+#   the `passed_commit` key:
+#   1. If existing value is `none`, absent, or empty → write the
+#      new SHA.
+#   2. If existing is a SHA but is no longer a valid commit in
+#      the repo (was force-pushed away, garbage-
+#      collected, etc.) → overwrite with the new SHA.
+#   3. If existing is a SHA AND still a valid commit → keep
+#      whichever commit is **newer** (later author / committer
+#      date). The newer SHA wins; if the existing SHA is newer,
+#      leave it as-is and record the no-op in the audit trail.
+#   4. The "new SHA" you compare with MUST be the commit whose
+#      tree contains the test source code that just PASSed
+#      in this round — even if other workspace members' commits
+#      got bundled into a later commit (WHY(port): ntas sbl/tafe/
+#      parent-workspace wording replaced; single-repo semantics).
+#      The implementer MUST take that PASS-bearing test commit
+#      and pass it to `update_status.py` as `passed_commit`.
+#      Identify the SHA via:
+#        git log -n 1 --format=%H -- <relative path to test file>
+#      NOT `git rev-parse HEAD` — HEAD may have advanced past
+#      your commit if another agent committed afterwards, and the
+#      audit trail wants the commit that ACTUALLY changed your
+#      test file, not whatever sits at the branch tip.
+#   The literal string `none` is the only non-SHA value the
+#   field is allowed to hold. NEVER emit `passed_commit: ""` or
+#   `passed_commit: null` and NEVER omit the key.
+
+task_id: T01
+name: short imperative title
+depends_on: []            # REQUIRED YAML list of `T<NN>` ids this
+                          # test-plan task depends on; empty list
+                          # `[]` for tasks with no dependencies.
+                          # See the "Field semantics" section above.
+addressed_requirement:    # REQUIRED, NON-EMPTY list of requirement
+                          # clause id(s) from <requirement-file>
+                          # that this test case verifies.
+  - FEAT-001.RQ0010
+test_case_reference:      # REQUIRED, NON-EMPTY list of existing
+                          # pytest test(s) from <existing-test-set>
+                          # that this test is adapted from (NEVER
+                          # copied verbatim — feature test only).
+  - tests/unit/test_config_loader.py
+task_requirement: |
+  Multi-line block scalar.
+  - Spec for THIS task only.
+  - List the test name(s), the pytest file path, the layer marker
+    (unit / contract / integration / e2e), the SUT setup
+    (configured parameter values, mocked / stubbed peers, testbed
+    simulators where applicable), the test scenario, every concrete
+    assertion that maximises bug-detection, every negative / edge
+    case, and the test runner / validator to invoke (e.g.
+    `uv run pytest -m unit tests/unit/test_config_loader.py`).
+what_is_done: ""
+status: pending
+done: false
+passed_commit: none     # REQUIRED initial value. Replaced with a
+                        # 40-char SHA by test-case-implement-subagent
+                        # (first PASS) or test-case-review-fix-subagent
+                        # (subsequent PASS) per rules 1-4 above.

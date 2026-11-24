@@ -1,0 +1,104 @@
+# Schema: execution/<feature-id>/<loop>_plan/<category-name>/category.yaml
+#
+# WHY(port): ported verbatim from ntas-ml tas_dev/.cursor/common/schema/
+# in Phase 1 (neutral-base migration). Only two classes of change were
+# made, each marked "WHY(port)": (1) tooling paths .cursor/common/… →
+# harness/common/… to match this repo's layout; (2) ntas-specific
+# example slugs replaced with domain-neutral ones (WHY(port): yang/sbl
+# are ntas domain words). All structural rules (id/name/summary
+# semantics, mutation rules) are UNCHANGED.
+#
+# Single source of truth for the shape of a category-metadata file.
+# A category groups tightly-related plan tasks for one feature-id and
+# one loop kind (dev or test). The category dir name is the
+# `name` field (a meaningful slug like `config-schema` or
+# `translation-pipeline-wiring`); the file itself records the auto-
+# assigned `id`, the same `name`, and a free-form `description`.
+#
+# Layout the file participates in:
+#
+#   execution/<feature-id>/dev_plan/<name>/category.yaml          ← THIS FILE
+#   execution/<feature-id>/dev_plan/<name>/task_T01.yaml
+#   execution/<feature-id>/dev_plan/<name>/task_T02.yaml
+#   execution/<feature-id>/dev_self_review/<name>/task_T01.yaml   ← mirrors dev_plan
+#                                                                   (no category.yaml here:
+#                                                                    metadata is shared per loop)
+#
+# The same shape exists under `test_plan/<name>/category.yaml` and
+# its `test_self_review/<name>/` mirror. Dev and test counters for
+# `id` are INDEPENDENT — dev may have C01..C04 while test
+# starts again at C01.
+#
+# Owned and consumed by:
+#   - `harness/common/script/cli/append_task.py` (creator —
+#     auto-materialises the category dir + this `category.yaml`
+#     when its `--category` slug does not yet exist on the plan
+#     side and `--category-description` was supplied; enforces
+#     id+name uniqueness across categories of the same loop kind
+#     under one feature-id).
+#   - `harness/common/script/common/category_model.py` (loader,
+#     uniqueness checker, next-id assigner).
+#   - dev-loop / test-loop skills and every plan / review / fix
+#     subagent that needs to resolve a task's category.
+#
+# Mutation rules:
+# - `id` is set ONCE at category-creation time by `append_task.py`'s
+#   auto-create path and never edited afterwards.
+# - `name` is set ONCE at category-creation time and MUST match
+#   the on-disk directory name verbatim. Renaming a category dir
+#   is OUT OF SCOPE for this iteration — delete + re-append if a
+#   rename is genuinely needed.
+# - `description` is free-form prose; may be edited by hand if the
+#   author wants to clarify, but no tooling auto-updates it.
+# - `summary` is fully MACHINE-MANAGED — never hand-edit. It is
+#   rewritten by `harness/common/script/common/generate_summary.py`
+#   after every mutation to the plan tree (append_task,
+#   update_status, check_plan_quality). The block reflects the
+#   COUNTS observed at last regen, not the intent of the planner.
+#
+# Top-level shape: a YAML mapping with the keys below, in the
+# order shown. `id`, `name`, `description` are REQUIRED; `summary`
+# is OPTIONAL on disk (auto-added on first regen) but always
+# rewritten by the summary tool when it runs. Two-space
+# indentation; `|` block-scalar style for the multi-line
+# description.
+#
+# Field semantics:
+# - `id`: REQUIRED, `C<NN>` format zero-padded to 2 digits
+#   (e.g. `C01`, `C02`). Auto-assigned by `append_task.py`'s
+#   auto-create path as `C<max+1>` across all categories of the
+#   same loop kind under the same feature-id. Independent counters
+#   per loop.
+# - `name`: REQUIRED, unique slug-style string (lowercase letters,
+#   digits, hyphens, underscores). MUST equal the parent
+#   directory name. Acts as the human-readable identifier the
+#   planner / reviewer / implementer references in CLI calls
+#   (`--category <name>`).
+# - `description`: REQUIRED, block-scalar (`|`) free-form prose
+#   explaining what concerns this category groups (component,
+#   domain, layer, etc.). Keep it short — one paragraph — and
+#   factual.
+# - `summary`: OPTIONAL at hand-authoring time; ALWAYS rewritten
+#   by `generate_summary.py` after any mutation in this category.
+#   Carries derived counts for the tasks under THIS category dir:
+#     summary:
+#       total:  <int>         # number of task_T*.yaml files
+#       status:               # map of status-value -> count
+#         pending: <int>
+#         done:    <int>
+#         blocked: <int>
+#   The aggregated loop-level totals live in the sibling
+#   `<loop>_plan/summary.yaml` file, NOT here. Any unrecognised
+#   status value surfaces under the literal key `unknown` (the
+#   lint commands flag the offender separately).
+
+id: C01
+name: example-category-name
+description: |
+  Multi-line free-form prose describing the component / domain /
+  layer this category groups. Authored by the planner (passed via
+  `append_task.py --category-description '<paragraph>'` on the
+  call that auto-creates this category).
+summary:                            # auto-rewritten; do not hand-edit
+  total: 0
+  status: {}
