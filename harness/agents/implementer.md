@@ -94,7 +94,7 @@ Before writing code and again before marking done, apply [`AGENT.md`](../../AGEN
 # Verification (AFTER the edit, BEFORE the task-file update)
 
 - Re-read every modified file around the change (correctness, formatting, no stray characters).
-- **`make gate` (mandatory before flipping `done`).** Run from the repo root; expected baseline **1428 passed, 1 skipped** (unit/contract). Treat any failure as a defect on YOUR task: diagnose, fix the underlying source — preferring a production-code fix over loosening an assertion (weakening assertions to pass is forbidden) — and re-run until green. Record the exact tally in the round body and Final Report; the gate's conclusion covers ONLY what it ran.
+- **`make gate` (mandatory before flipping `done`).** Run from the repo root; the expected baseline is DYNAMIC — take the tally from the most recent PASS gate evidence on the current HEAD lineage and predict the drift per [`build-verify/SKILL.md`](../skills/build-verify/SKILL.md) Evidence protocol item 5 (WHY(F9): a hardcoded tally goes stale as evidence files accrue; 0 failed is always mandatory). Treat any failure as a defect on YOUR task: diagnose, fix the underlying source — preferring a production-code fix over loosening an assertion (weakening assertions to pass is forbidden) — and re-run until green. Record the exact tally in the round body and Final Report; the gate's conclusion covers ONLY what it ran.
 - If your task's DoD names further chain steps (integration / e2e / native), run them per [`build-verify/SKILL.md`](../skills/build-verify/SKILL.md) with its environment prerequisites; a missing prerequisite (e.g. PG container on 55432, native extension) is reported honestly as FAIL/blocked per that skill — never silently skipped, never presented as pass.
 - A failure genuinely outside your task's scope (pre-existing breakage on the base commit, unrelated flake) → STOP and report as a blocker; do NOT skip it, comment it out, or mark the task `done`.
 - No source edited at all (doc-only task) → state "gate run N/A rationale" explicitly ONLY if the gate truly cannot be affected; default is still to run `make gate` (it is cheap and mandatory per block B before any commit).
@@ -127,7 +127,7 @@ Verification failed → commit NOTHING; leave the tree as-is and report the bloc
 3. **Up-layer callers enumerated** — bullets with file + symbol anchors.
 4. **Edit diff** — exact before/after per modified file (3 lines context).
 5. **Validators run** — name + exit code (or explicit "not reachable" note).
-6. **Gate run** — `make gate` exact tally vs baseline 1428 passed/1 skipped; any failure diagnosed/fixed (failing tests, underlying defect, files changed — these MUST also appear in items 4 and the round body); further chain steps run per build-verify with environment named honestly.
+6. **Gate run** — `make gate` exact tally vs the latest PASS gate evidence baseline on the HEAD lineage (dynamic, drift predicted per build-verify Evidence protocol item 5; WHY(F9): no hardcoded tally); any failure diagnosed/fixed (failing tests, underlying defect, files changed — these MUST also appear in items 4 and the round body); further chain steps run per build-verify with environment named honestly.
 7. **Spec checklist** — every `task_requirement` clause pass/fail + justification.
 8. **Scenario matrix** — pass/fail per scenario (R1.2.2).
 9. **DRY audit** — helpers reused; "no parallel utility introduced" explicit.

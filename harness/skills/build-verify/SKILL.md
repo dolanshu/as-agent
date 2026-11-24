@@ -29,7 +29,7 @@ WHY: ported from the 3rdparty-as verification discipline (AGENT.md §9 gate, the
 
 | # | Step | Command (repo root) | Expected result | Environment prerequisites |
 |---|---|---|---|---|
-| 1 | gate | `make gate` | lint (`ruff format --check` + `ruff check`) + type (`mypy`) + layer ① (`pytest -m "unit or contract" -q`) all green; baseline **1428 passed, 1 skipped** | uv-managed deps only; no containers, no native |
+| 1 | gate | `make gate` | lint (`ruff format --check` + `ruff check`) + type (`mypy`) + layer ① (`pytest -m "unit or contract" -q`) all green; **0 failed always**; expected passed/skipped tally is DYNAMIC — take the most recent PASS gate evidence on the current HEAD lineage as baseline and predict the drift per Evidence protocol item 5 (WHY(F9): a hardcoded tally goes stale as evidence files accrue) | uv-managed deps only; no containers, no native |
 | 2 | gate-strict | `make gate-strict` | gate green PLUS `scripts/check_adr_annotations.py` clean (REQ-G-3 ADR annotation scan, ADR-0015) | same as gate |
 | 3 | chart-check | `make chart-check` | `deploy/helm/scripts/chart-check.sh` — helm lint + template guards pass | helm 3.x (`tools/bin`); missing helm → FAILCLOSED, never skip-as-green |
 | 4 | alert-check | `make alert-check` | `promtool check rules deploy/alerts/as-alerts.yaml` → `SUCCESS: N rules found` | promtool (`tools/bin`); the target exits 1 with an explicit message when promtool is absent — record that as FAILCLOSED prerequisite evidence |
@@ -60,6 +60,7 @@ Stop-or-continue policy: step 1 red blocks every later step's *pass claim* (fix 
 2. **A machine has a name.** Every transcript header names the environment from `docs/environments.md` (measured via `tools/env-probe.sh --markdown`), plus the date and the exact command.
 3. **A status claim is a triple**: (conclusion, evidence file, date). Every "verified/pass/blocked" sentence in a report, DoD check, or loop summary names its evidence file and date. A conclusion without its evidence file is not a conclusion.
 4. **Index honesty.** Any index/README listing evidence files must label every `FAIL-`/`FAILCLOSED-` row **"Not pass evidence"** in the same table row (guarded for the m5 index; apply the convention to every batch index you write).
+5. **Tally self-reference — land evidence FIRST, predict the count, then run gate.** WHY(F7/F13): `tests/test_evidence_discipline.py` parametrizes 2 cases per evidence file, so the act of landing new evidence itself changes the gate tally — a tally quoted before landing is always stale. Procedure: ① land the evidence file(s) first (verdict name + measured environment header + body per items 1–2, with the PREDICTED tally: baseline from the latest PASS gate evidence on the current HEAD lineage + 2 × number of evidence files added since that baseline); ② run `make gate`; ③ append the measured tally to the evidence body and compare against the prediction — any mismatch must be explained (extra/removed evidence files, genuinely new tests), never ignored. **0 failed is mandatory regardless of the passed count**; a green gate with an unexplained drift is not a clean PASS.
 
 Historical evidence under `docs/acceptance/**`, `docs/handoff/**`, `docs/reviews/**` is append-only — never delete, move, or rewrite it (block B); corrections are new dated files/appendices.
 

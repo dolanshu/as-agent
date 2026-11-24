@@ -72,9 +72,22 @@
 #   - EVERY finding_requirement MUST begin with the literal prefix
 #     `[severity: critical|major|minor] — ` (note the em-dash and
 #     trailing space) on its FIRST line.
-#   - Rubric: critical = functional bug / requirement violation /
-#     build breakage; major = needs significant rework or missing
-#     coverage; minor = cosmetic / naming / comments.
+#   - Rubric (SINGLE SOURCE for severity definitions — role files
+#     link here, never restate; WHY(F11): FEAT-002 retro found the
+#     reviewer role file restating an extended copy that drifted
+#     from this schema; the extended text now lives here):
+#     critical = functional bug / requirement violation / build or
+#       gate broken; plan-review: unimplementable or guaranteed-wrong
+#       as written (nonexistent file/function, uncovered REQ,
+#       direction contradiction, block-A deviation phrasing —
+#       ALWAYS critical).
+#     major = needs significant rework or missing coverage
+#       (unhandled reachable edge, parallel duplicate helper,
+#       missing caller/validator/scenario, vague spec the
+#       implementer must guess from).
+#     minor = cosmetic / naming / comments / style; no behaviour
+#       change. Doc-only scope is CAPPED here (block C).
+#     Doubt between adjacent levels → pick the HIGHER.
 #   - The reviewer's Final Report must end with a machine-readable
 #     line `max_finding_severity = critical|major|minor|none`.
 #   - Gating matrix (HARD-RULE): critical/major → mandatory

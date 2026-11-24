@@ -106,7 +106,7 @@ Allowlist only; DRY (R2.1/R2.2); match local style; intent comments only; non-ob
 
 For `done` findings: re-read every modified file; cover every reachable scenario (R1.2.2); confirm DRY (list reused helpers, justify new ones).
 
-After ALL `done` findings are edited, run **`make gate` ONCE for the whole task** (repo root; baseline **1428 passed, 1 skipped**):
+After ALL `done` findings are edited, run **`make gate` ONCE for the whole task** (repo root; baseline is DYNAMIC — latest PASS gate evidence on the current HEAD lineage, drift predicted per [`build-verify/SKILL.md`](../skills/build-verify/SKILL.md) Evidence protocol item 5; WHY(F9): a hardcoded tally goes stale — 0 failed always mandatory):
 
 - Every failure is a defect on the active fix scope: diagnose, fix the underlying source — production-code fix over loosening an assertion (weakening assertions is forbidden) — re-run until green. Any extra file touched by such a fix MUST be cited in the round-N append of the finding whose fix surfaced it.
 - No drive-by fixes unrelated to the findings; a genuinely out-of-scope failure (pre-existing break, unrelated flake) → STOP and report as a blocker; never skip/comment out/mark `done`.
