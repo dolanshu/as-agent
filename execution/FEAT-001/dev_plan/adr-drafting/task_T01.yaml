@@ -91,6 +91,15 @@ task_requirement: |
   ## 6. Toggle 裁决节（任务自身）
   本任务不新增/修改代码能力开关；ADR 正文中的 toggle 裁决节是 draft 提案（见 2.e），
   最终裁决留维护者（ADR-0020 四问框架）。
-what_is_done: ''
-status: pending
-done: false
+what_is_done: |-
+  --- round 1 (2026-11-24) ---
+  implementer（单会话降级模式）完成 T01：新增 docs/architecture/adr/0032-zero-loss-rolling-upgrade.md（208 行）。
+  - 格式对齐 0031 先例：Apache-2.0 license 头注释 → `# ADR-0032 — …` → Status/Date/Decides/Responds to bullets → Context → Decision → Consequences（Positive / Negative 子节）→ Evidence boundary and external unknowns → Alternatives considered 表 → Evidence → Related。
+  - Status = draft — written, not reviewed; pending maintainer review；全部 Decision 项标注 proposal，方向 ①+③ 引用维护者 2026-11-03 裁决、不重开（DoD 自检：grep -i 'pending maintainer' 命中 Status/Decision 标题/边界节 3 处；无"已裁决"自称）。
+  - 2.a–i 内容节齐全：Context 引 PASS-nf4 四项实测事实（3.7%–4.0%、UDP INVITE 黑洞、teardown 481/timeout、preStop 不透明 sleep）；Decision 1=①drain 修正（进程感知 not-ready 先于传播等待）、2=③实例粘性（Contact/Record-Route 实例标识+上游配合显式声明）、3=ADR-0009 框架保持（0023 仍 proposed）、4=边界提案 300s 对齐 terminationGracePeriodSeconds + per-deployment-configurable via ADR-0006 管线 + pending maintainer adjudication（判据 4 三要素齐）、5=drain 到期可观测+告警、6=toggle 四问 draft（default off / kind lab 金丝雀 / 移除条件=删除 legacy opaque-sleep 路径的同一 release）。
+  - REQ 判据 1–7 映射表 7/7 逐行核对通过。Alternatives 表：②/④ 引 2026-11-03 裁决不重论战；drain-only/stickiness-only 技术否决（残留 teardown 损失 / INVITE 黑洞）。证据边界专节：UDP-only/kind 单节点/test CA/模拟 S-SBC，TCP/TLS 不外推，X1/D-1 外部未知。
+  - 链接校验：16 个唯一相对链接，15 个可解析；唯一前向引用 ../../handoff/2026-11-24-feat-001-adr-0032-pilot-a.md（T03 落盘），已在 Evidence 行显式标注 forward reference，T03 落盘后终验。
+  - make gate：1428 passed, 1 skipped, 271 deselected（12.06s，2026-11-24T14:09:33Z）。
+  - 同步清单遵守：仅新增 ADR 文件；README 行留 T02；REQ/features/prd/矩阵/VERSION/CHANGELOG 未动。
+status: done
+done: true
