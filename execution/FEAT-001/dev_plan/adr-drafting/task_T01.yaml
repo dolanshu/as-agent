@@ -1,0 +1,89 @@
+task_id: T01
+name: 起草 ADR-0032 正文（drain+实例粘性，draft 待维护者评审）
+depends_on: []
+task_requirement: |
+  ## 1. 缺口清单（新特性文档任务 — REQ 条款引用）
+  - G1 [severity: major] — [P1] carried ADR 缺失：REQ-NF-19 头部 "Carried ADR" 行声明
+    "to be drafted (planned number ADR-0032)"；docs/architecture/adr/README.md 登记表
+    止于 ADR-0031（符号锚点：README.md 登记表 0031 行；req-nf-19-zero-loss-rolling-upgrade.md
+    §Carried ADR）。现状：docs/architecture/adr/ 下无 0032 文件，FEAT-001 无法按
+    docs/next-release-v1.1-plan.md §3-8 的 start-up flow 进入实现。
+  - 本任务实现的 REQ 条款（docs/requirements/req-nf-19-zero-loss-rolling-upgrade.md）：
+    §Direction scope 候选①（进程级 drain 修正）+ 候选③（实例粘性）；
+    §Commitment boundary（边界值由维护者在 carried ADR 裁决）；
+    §Acceptance criteria (draft) 第 1–7 条逐条映射；
+    §Explicitly not selected / not claimed（②/④ 未选、UDP-only 证据边界）。
+  - 既有裁决边界（不得重开，hard_constraints.md 块 B）：方向 ①+③ 组合已由维护者
+    2026-11-03 裁决（REQ Status 行 + features.md FEAT-001 行）；ADR-0009
+    "ISSU is draining, not in-flight state migration" 框架保持；ADR-0023 保持
+    proposed 不受影响；REQ-NF-4 2026-10-12 signed-pass 基础不重审。
+
+  ## 2. 设计（现状 → 目标 → 实现逻辑）
+  - 现状：ADR 编号序列至 0031；REQ-NF-19 方向已裁决但 carried ADR 未起草。
+  - 目标：新增 docs/architecture/adr/0032-zero-loss-rolling-upgrade.md，
+    Status 标注 draft — pending maintainer review（起草稿，不自称已裁决）。
+  - 格式对齐先例（符号锚点：0031-native-structured-event-callback.md 全文结构；
+    0020-feature-capability-gating.md 的 toggle 裁决节；0009-issu-draining.md 的
+    draining 语义与 ProcessShell 契约）：Apache-2.0 license 头注释 →
+    `# ADR-0032 — …` 标题 → Status/Date/Decides/Responds to bullets → Context →
+    Decision → Consequences（先例 0031 的 Positive / Negative 子节结构）→
+    Alternatives considered（表）→ Evidence → Related。
+  - 内容必备节：
+    a. Context：引用 PASS-nf4 证据（docs/acceptance/artifacts/m5/2026-10-12/
+       PASS-nf4-rolling-upgrade-accepted-loss-2026-10-12.txt）：两轮实测损失
+       3.7%–4.0%（13/350、14/350）；timeout_invite = UDP 黑洞（headless DNS TTL vs
+       EndpointSlice 摘除传播窗）；bye_sip_481 + timeout_bye = DUM 对话态进程本地
+       且 lab S-SBC 按服务名逐请求路由无对话亲和；preStop 为不透明 sleep 5，
+       进程不感知 draining。
+    b. Decision（draft 提案）：候选① drain 修正（shutdown 先 not-ready/拒新对话 →
+       等待在途对话完成；drain 窗 ≥ 最长容忍呼叫时长；进程须感知 draining，替换
+       不透明 preStop sleep）+ 候选③ 实例粘性（Contact/Record-Route 携带实例标识
+       或等效机制；显式说明上游路由元素所需配合——lab S-SBC 无对话亲和是
+       2026-10-12 证据已记录边界）。全程保持 ADR-0009 框架：无对话态序列化/迁移。
+    c. REQ 条款映射表：Acceptance criteria 1–7 每条 → 本 ADR 对应节锚点。
+    d. Commitment boundary 提案节：给出候选边界值（如与 terminationGracePeriodSeconds
+       300s 对齐的 max drain wait 候选值），显式标注 proposed — pending maintainer
+       adjudication；REQ §Commitment boundary 将该值裁决权保留给维护者，本稿不得
+       写成已定值。
+    e. Toggle 裁决节（ADR-0020 三件套，全部为 draft 提案）：默认态提案 default off、
+       金丝雀计划、移除条件；on/off 双态测试要求（REQ 判据 5，AGENT.md §3.4/§6）。
+    f. Alternatives considered 表：候选②（S-SBC 透明桥 + StateStore 对话态外置，
+       ADR-0023 保持 proposed）与候选④（维护窗/quiesce）——否决依据引用维护者
+       2026-11-03 裁决原文，不重新论战；另列 drain-only（无粘性）与 stickiness-only
+       （无 drain）两个残缺组合的技术否决理由（分别残留 teardown 损失 / INVITE 黑洞）。
+    g. 失败模式节：drain 窗到期强制退出时呼叫仍存活的可观测性（结构化事件或日志，
+       REQ 判据 7；ADR-0009 硬超时告警要求）。
+    h. Evidence / Related：PASS-nf4、FAILCLOSED-nf4 证据、REQ-NF-19、ADR-0009/0020/0023、
+       next-release-v1.1-plan §3-8、E17 裁决记录（docs/handoff/2026-10-29-r2612-cont-execution-plan.md §6）。
+  - 并发安全：doc-only 任务，无共享状态。
+
+  ## 3. 同步更新清单
+  - 本任务仅新增 ADR 文件自身；README 登记行由 T02 承担（depends_on 已声明硬依赖）。
+  - 不修改 REQ-NF-19 / features.md / prd.md / m8-test-plan-matrix.md / VERSION /
+    CHANGELOG（状态词与矩阵回写为维护者保留，hard_constraints.md 块 B；待回写清单
+    由 T03 产出）。
+  - 无测试断言翻转（doc-only，无行为变更）。
+
+  ## 4. 执行步骤表
+  | 步骤 | 动作 | 输出 | 验收 |
+  |---|---|---|---|
+  | 1 | 重读 0031/0020/0009 先例与 PASS-nf4 证据 | 格式/事实清单 | 引用锚点全部可解析 |
+  | 2 | 撰写 0032 正文（2.a–h 节） | docs/architecture/adr/0032-zero-loss-rolling-upgrade.md | 节齐全 |
+  | 3 | 自检 draft 措辞与裁决边界 | 检查记录 | 无"已裁决"自称；无重开已裁决项 |
+  | 4 | make gate | tally | 1428 passed, 1 skipped |
+
+  ## 5. DoD
+  | 判据 | 命令/检查 | 期望 |
+  |---|---|---|
+  | 文件存在且格式合规 | ls + 节头检查 | license 头 + Status draft + 全节 |
+  | REQ 判据 1–7 全映射 | 映射表逐行核对 | 7/7 |
+  | 边界值标注提案 | grep -i 'pending maintainer' | 命中 |
+  | toggle 三件套 | 节检查 | default/canary/removal 齐备 |
+  | gate | make gate | 1428 passed, 1 skipped |
+
+  ## 6. Toggle 裁决节（任务自身）
+  本任务不新增/修改代码能力开关；ADR 正文中的 toggle 裁决节是 draft 提案（见 2.e），
+  最终裁决留维护者（ADR-0020 四问框架）。
+what_is_done: ''
+status: pending
+done: false

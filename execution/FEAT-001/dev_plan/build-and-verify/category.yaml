@@ -1,0 +1,7 @@
+id: C02
+name: build-and-verify
+description: FEAT-001 试点的收尾验证与结论性产物：make gate 证据三元组（build-verify 纪律）、handoff 执行记录（含裁剪声明与 pilot 代行批准标注）、8 列 Adjudication 评审记录与待回写清单。
+summary:
+  total: 1
+  status:
+    pending: 1

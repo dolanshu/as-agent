@@ -1,0 +1,65 @@
+task_id: T03
+name: gate 验证 + 证据/handoff/review 产物落盘（含待回写清单）
+depends_on:
+- T01
+- T02
+task_requirement: |
+  ## 1. 缺口清单
+  - G1 [severity: major] — [P1] 试点结论性产物缺失：handoff 执行记录、8 列
+    Adjudication 评审记录、gate 证据三元组均未落盘（符号锚点：docs/handoff/、
+    docs/reviews/、docs/acceptance/artifacts/ 下无 feat-001 条目；
+    harness/skills/build-verify/SKILL.md 证据纪律；harness/skills/critic/SKILL.md
+    §5.1 Adjudication 表）。
+  - REQ 关联：req-nf-19-zero-loss-rolling-upgrade.md §Evidence and reports 的
+    产物纪律；hard_constraints.md 块 B 证据三元组（结论+证据文件+日期）。
+
+  ## 2. 设计（现状 → 目标 → 实现逻辑）
+  - gate 验证：从仓根跑 make gate（四步定义不可改，AGENT.md §9），基线
+    1428 passed / 1 skipped；环境具名用 tools/env-probe.sh --markdown 实测
+    （注册表 docs/environments.md）。
+  - 证据文件：docs/acceptance/artifacts/feat-001/2026-11-24/
+    PASS-feat-001-pilot-a-gate-2026-11-24.txt（命名须匹配
+    tests/test_evidence_discipline.py 的 EVIDENCE_NAME 正则
+    ^(PASS|FAILCLOSED|FAIL)-[a-z0-9-]+(-sample)?-\d{4}-\d{2}-\d{2}\.txt$）；
+    内容含结论 + 实测 tally + 环境具名 + 日期；结论只覆盖实际运行的
+    unit/contract gate，不声称 integration/e2e。
+  - handoff：docs/handoff/2026-11-24-feat-001-adr-0032-pilot-a.md — kickoff 块、
+    sdlc-precheck 报告（READY 6/6 PASS）、裁剪声明（跳过 Solution/Implement/
+    Task-Review/Fix，以 doc-deliverable pass 产出文档制品）、每处 approve 闸门
+    显式标注"pilot 代行批准"（自动化验证运行，不伪装维护者签字）、loop 轮次与
+    finding 统计、执行模式（单会话顺序扮演角色）、待回写清单（features.md 状态词、
+    requirements/README.md 索引、prd.md / m8-test-plan-matrix.md 登记、
+    VERSION/CHANGELOG — 全部留维护者，hard_constraints.md 块 B）。
+  - 评审记录：docs/reviews/2026-11-24-feat-001-pilot-a-review.md（round 1）；
+    若 Plan-Review 进入 round 2，则 -round2.md 并存（append-only 保史）。
+    Adjudication 8 列：| ID | 来源 | 问题摘要 | 裁决 | 修改方案 | 状态 | 验证方式 | 备注 |；
+    裁决列一律"待裁决"、状态列一律"—（留维护者）"（harness/skills/critic/SKILL.md §5.1）。
+  - 并发安全：doc-only，无共享状态；证据目录按 <batch>/<date> 新建。
+
+  ## 3. 同步更新清单
+  - 上述证据/handoff/review 文件同任务落盘；无测试断言翻转（doc-only；
+    守护测试 tests/test_evidence_discipline.py 只读运行，不修改）。
+
+  ## 4. 执行步骤表
+  | 步骤 | 动作 | 输出 | 验收 |
+  |---|---|---|---|
+  | 1 | tools/env-probe.sh --markdown | 环境具名 | 注册环境命中 |
+  | 2 | make gate | 实测 tally | 1428 passed, 1 skipped |
+  | 3 | 落 PASS 证据文件 | docs/acceptance/artifacts/feat-001/2026-11-24/ | 命名合规 + 三元组 |
+  | 4 | 落 handoff + review 记录 | docs/handoff/ + docs/reviews/ | 8 列 + 代行标注齐全 |
+  | 5 | 守护测试复核 | make gate | 绿（证据纪律测试含新文件） |
+
+  ## 5. DoD
+  | 判据 | 命令/检查 | 期望 |
+  |---|---|---|
+  | gate 绿 | make gate | 1428 passed, 1 skipped |
+  | 证据命名合规 | EVIDENCE_NAME 正则匹配 | PASS |
+  | Adjudication 8 列 | 表头检查 | 裁决=待裁决 / 状态=—（留维护者） |
+  | 代行批准标注 | grep 'pilot 代行批准' | 每处闸门命中 |
+  | 待回写清单 | handoff 节检查 | 状态词/矩阵/VERSION 未被本 loop 修改 |
+
+  ## 6. Toggle 裁决节（任务自身）
+  本任务不触及能力开关（验证与记录，doc-only）。
+what_is_done: ''
+status: pending
+done: false

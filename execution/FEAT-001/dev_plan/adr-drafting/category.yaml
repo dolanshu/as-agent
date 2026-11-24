@@ -1,0 +1,7 @@
+id: C01
+name: adr-drafting
+description: FEAT-001 纯文档试点的 ADR 起草类任务：ADR-0032 正文（REQ-NF-19 drain+实例粘性，draft 待维护者评审）与 ADR README 登记/链接同步。不改任何产品代码。
+summary:
+  total: 2
+  status:
+    pending: 2
