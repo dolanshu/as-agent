@@ -40,6 +40,8 @@ execution/<feature-id>/                                              # per-featu
 
 Round snapshots (`roundNNN/`, Phase 3 `archive_round.py`) and per-task audit reports may also live under `execution/<feature-id>/`; they are additive and never replace the trees above.
 
+Lock sidecars (`.append_task.lock`, `task_T<NN>.yaml.lock`) are 0-byte flock anchors created on demand by the mutating CLIs and never deleted. WHY(F2, FEAT-001 retro): they carry no audit value and are gitignored (`execution/**/*.lock` in the repo-root `.gitignore`) — present on disk, never committed. The repo-root `uv.lock` is a real dependency lockfile and stays tracked (the ignore rule is scoped to `execution/` only).
+
 ## Categories
 
 A **category** groups tightly-related plan tasks for one feature (e.g. `config-schema`, `translation-pipeline-wiring`, `validation-and-errors`, `build-and-verify`). Every plan task belongs to exactly one category. The category dir name is the slug-shaped `name`; the `id` is auto-assigned (`C01`, `C02`, …) by `append_task.py`'s auto-create path the first time a task is appended into a not-yet-existing category (the caller passes `--category-description '<paragraph>'` on that first append). Category dirs are PURELY ORGANISATIONAL — they group tasks for human readability but do NOT scope the `task_id` namespace. Category metadata lives only on the plan side; `dev_self_review/<cat>/` mirrors the dir without `category.yaml`.

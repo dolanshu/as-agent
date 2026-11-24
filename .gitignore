@@ -78,3 +78,12 @@ execution/**/*.zip
 execution/**/round*/**/conversation*
 execution/**/round*/**/*dump*
 execution/**/conversations/
+
+# WHY (2026-11-24, F2 from execution/FEAT-001/round001/retro.md): flock
+# sidecars (`<path>.lock`, `.append_task.lock`) are 0-byte single-host lock
+# anchors created on demand by harness/common/script/common/file_lock.py and
+# NEVER deleted; they carry no audit value, yet 8 of them landed in git
+# history before this rule existed (removed from the index via
+# `git rm --cached`, history preserved). Scoped to execution/ ONLY — the
+# repo-root `uv.lock` is a REAL dependency lockfile and stays tracked.
+execution/**/*.lock
