@@ -1,7 +1,7 @@
 # as-agent-loop 建仓方案：在 3rdparty-as 工程纪律上落地 agent-loop 工作流
 
 - 日期：2026-11-24
-- 状态：Phase 0（建仓与基线）执行中；本文档为方案落盘稿，供后续阶段追溯
+- 状态：Phase 0（建仓与基线）已完成（执行记录见文末追加节）；本文档为方案落盘稿，供后续阶段追溯
 - 来源：整理自项目方案文件（as-agent-loop 新项目方案，只读参考），按仓内文档格式改写；保史纪律适用，后续修订以追加注记方式进行
 - 基线：`3rdparty-as` 分支 R2612 @ `e254292`（快照时工作树干净，已核实）；本仓首 commit tag `base-r2612-e254292`
 
@@ -182,3 +182,21 @@ critic 无 GT 金标准，首轮评分是纪律/需求审计而非覆盖率打�
 RUNBOOK + DATA_CONTRACT + 合并版 hard_constraints。
 
 双试点复盘与后续批次建议清单。
+
+## 九、Phase 0 执行记录（2026-11-24 追加，保史不改原文）
+
+源仓核实：`git -C /home/shudong/project/3rdparty-as status --short` 干净，分支 R2612，HEAD `e254292`，与预期一致；快照后复查仍干净、HEAD 不变（全程只读）。ntas-ml 非 git 仓，未做任何改动。
+
+快照与建仓：rsync 按方案排除项拷贝至 /home/shudong/project/as-agent-loop；`git init -b main`，首 commit `f5d9bfb`，tag `base-r2612-e254292`；不设 remote。README 末尾追加「项目来源」节（原文未改）。
+
+归档与骨架：`.trae`→`harness/legacy/trae`、`.codebuddy`→`harness/legacy/codebuddy`（git mv；teams/ 为 gitignore 会话状态，文件系统移动并补新路径忽略规则）；harness/common/{schema,script/cli,reference}、harness/skills、harness/agents、execution/requirement 骨架各带 README；execution/ 大制品（*.zip、round 对话 dump）已追加 gitignore（含 WHY 注记）。
+
+AGENT.md 修订：新增 §10.5 新仓 git 纪律（每独立任务自动 commit、message 说明 WHY、可建分支/tag、不 force-push 共享分支、不跳 hook）；旧 git 红线（§10.1/§10.3 示例、§10.4 closing 第 4 步、§11 逐次批准）就地划线标注失效、原文保留；派发对照表补注 harness/ 与 harness/skills/dev-loop（Phase 2）；门禁四步、文档链、编码约定、证据纪律、状态回写须维护者授权等工程条款全部保留。
+
+环境就绪：`uv sync` 成功（uv 0.12.15，无网络受限问题）。
+
+make gate 实测（四步定义未改）：ruff format --check 664 files already formatted → ruff check All checks passed → mypy strict 101 source files 无问题 → pytest unit/contract **1428 passed, 1 skipped, 271 deselected, 0 failed**，pytest 段 11.40s，make gate 总耗时 12.23s。计数与方案预期 1427 差 1：源仓 docs/handoff/2026-11-03-phase2-deploy-summary.md 已记录 1428 passed / 1 skipped / 271 deselected，1427 为 E18 时期（2026-11-03 前）旧计数，实测与源仓最新记录完全一致；skip 为 S10 408 子例诚实缺口（既有，非本次引入）。
+
+守护测试确认：tests/ 下 5 个守护文件（workspace_layout / requirements_registry / evidence_discipline / version_consistency / layer_boundaries）均带 `pytest.mark.unit`，随 gate 的 `-m "unit or contract"` 全量收集（无豁免），显式运行 216 passed；tests/ 全量 228 passed。harness/、execution/ 为非 uv 成员普通目录，不在 pytest testpaths / mypy files / ruff src 扫描面内，未触发任何布局违规。
+
+偏差与问题：① 预期计数 1427 为旧值，实际 1428（已核实来源，非异常）；② 首次 make gate 后台运行输出未能捕获，重跑一次记录完整输出（两次均绿，日志 tmp/gate-baseline.log，tmp/ 已 gitignore）；③ .codebuddy/teams 移动后原忽略规则失配，已补新路径规则（保持会话状态不入库原意）。无门禁定义改动、无测试弱化。
