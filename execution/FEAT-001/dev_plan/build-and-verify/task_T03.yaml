@@ -66,6 +66,17 @@ task_requirement: |
 
   ## 6. Toggle 裁决节（任务自身）
   本任务不触及能力开关（验证与记录，doc-only）。
-what_is_done: ''
-status: pending
-done: false
+what_is_done: |-
+  --- round 1 (2026-11-24) ---
+  implementer（单会话降级模式）完成 T03：gate 验证 + 全部结论性产物落盘。
+  - env-probe：tools/env-probe.sh --markdown 实测具名 dev-win03ib7niepf0（注册表命中，14:11:08Z）。
+  - gate 证据运行：1428 passed, 1 skipped, 271 deselected（12.27s，14:11:22Z）。
+  - PASS 证据：docs/acceptance/artifacts/feat-001/2026-11-24/PASS-feat-001-pilot-a-gate-2026-11-24.txt——EVIDENCE_NAME 正则匹配验证 True；含结论三元组+实测 tally+环境具名+日期；结论只覆盖 unit/contract gate，不声称 integration/e2e。
+  - batch-index：按 e18 先例未写索引（仅 PASS 证据）；纪律已在证据文件声明。
+  - handoff：docs/handoff/2026-11-24-feat-001-adr-0032-pilot-a.md——kickoff 块、precheck READY 6/6 逐字段转录、裁剪声明（§3）、4 处闸门逐一"pilot 代行批准"标注（grep 命中 8 处）、轮次统计（2 轮 5 findings）、执行模式（单会话降级）、待回写清单（§8 含 REQ-NF-19 头部 Carried ADR/Status 行）、时间线、commit 链。
+  - review：docs/reviews/2026-11-24-feat-001-pilot-a-review.md（round 1，5 findings 8 列 Adjudication，裁决=待裁决/状态=—（留维护者），末尾机器行 max_finding_severity = major）+ -round2.md（复查轮并存，5 行复核 Adjudication，机器行 none/0）。
+  - 守护复跑（产物落盘后）：1430 passed, 1 skipped, 0 failed（14:14:45Z）。+2 机理 = test_evidence_discipline.py 两个按证据文件参数化的守护用例对本批次新 PASS 文件各 +1，非断言翻转；已如实记入 PASS 证据与 handoff。
+  - ADR-0032 链接终验：16/16 可解析（T02 记录的前向引用随本任务 handoff 落盘消除）。
+  - features.md/prd.md/矩阵/VERSION/CHANGELOG/REQ-NF-19 未改（待回写清单留维护者）。
+status: done
+done: true
