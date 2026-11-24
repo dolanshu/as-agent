@@ -44,6 +44,13 @@ task_requirement: |
 
   ## 6. Toggle 裁决节（任务自身）
   本任务不触及能力开关（一行登记 + 链接校验，doc-only）。
-what_is_done: ''
-status: pending
-done: false
+what_is_done: |-
+  --- round 1 (2026-11-24) ---
+  implementer（单会话降级模式）完成 T02：docs/architecture/adr/README.md Register 表 append 0032 行。
+  - 行格式按磁盘实际表头 | ADR | Decision | §0 | Status |（无日期列）；ADR 列=[0032](0032-zero-loss-rolling-upgrade.md)、Decision 列=draft 提案摘要（含 §0 ledger 登记留维护者说明，沿 0025 行在 Decision 列内注记的先例）、§0 列=REQ-NF-19（0031 行 REQ-F-8 先例）、Status=draft（0025 先例）。
+  - append-only 验证：git diff --stat = 1 insertion(+)、删除行计数 0，既有行字节不变；grep '0032' README = 1 行。
+  - ADR-0032 正文相对链接校验（python 脚本逐链接 os.path.exists）：16 个唯一链接，15 个磁盘可解析；唯一例外 = ../../handoff/2026-11-24-feat-001-adr-0032-pilot-a.md（T03 产物的前向引用，ADR Evidence 行已显式标注 forward reference）。此为如实记录的已知预期例外，非静默缺口；T03 落盘 handoff 后终验全部 16/16。
+  - make gate：1428 passed, 1 skipped, 271 deselected（12.45s，2026-11-24T14:10:40Z）。
+  - 仅 README 一行变更；REQ/features/PRD/矩阵/VERSION 未动。
+status: done
+done: true
