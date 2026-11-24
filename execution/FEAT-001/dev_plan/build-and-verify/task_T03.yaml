@@ -23,13 +23,19 @@ task_requirement: |
     ^(PASS|FAILCLOSED|FAIL)-[a-z0-9-]+(-sample)?-\d{4}-\d{2}-\d{2}\.txt$）；
     内容含结论 + 实测 tally + 环境具名 + 日期；结论只覆盖实际运行的
     unit/contract gate，不声称 integration/e2e。
+  - batch-index 纪律（build-verify/SKILL.md 步骤 4 "Index honesty"）：feat-001 批次
+    索引按 e18 先例可选（docs/acceptance/artifacts/e18/ 无索引）；若写索引，每个
+    FAIL-/FAILCLOSED- 行必须在同行标 "Not pass evidence"（tests/test_evidence_discipline.py
+    index 守护条款）。本试点预期仅 PASS 证据，索引不强制。
   - handoff：docs/handoff/2026-11-24-feat-001-adr-0032-pilot-a.md — kickoff 块、
     sdlc-precheck 报告（READY 6/6 PASS）、裁剪声明（跳过 Solution/Implement/
     Task-Review/Fix，以 doc-deliverable pass 产出文档制品）、每处 approve 闸门
     显式标注"pilot 代行批准"（自动化验证运行，不伪装维护者签字）、loop 轮次与
     finding 统计、执行模式（单会话顺序扮演角色）、待回写清单（features.md 状态词、
     requirements/README.md 索引、prd.md / m8-test-plan-matrix.md 登记、
-    VERSION/CHANGELOG — 全部留维护者，hard_constraints.md 块 B）。
+    VERSION/CHANGELOG、REQ-NF-19 头部 Carried ADR 行与 Status 行（draft 落盘后
+    "to be drafted" 表述过时，须回写指向 draft 文件；REQ 文档编辑不在本 loop 写权限内）
+    — 全部留维护者，hard_constraints.md 块 B）。
   - 评审记录：docs/reviews/2026-11-24-feat-001-pilot-a-review.md（round 1）；
     若 Plan-Review 进入 round 2，则 -round2.md 并存（append-only 保史）。
     Adjudication 8 列：| ID | 来源 | 问题摘要 | 裁决 | 修改方案 | 状态 | 验证方式 | 备注 |；
