@@ -408,3 +408,16 @@ The full list of open and blocked items is held in [`docs/plan.md`](docs/plan.md
 ## License
 
 Apache-2.0 ([`LICENSE`](LICENSE)). Third-party notices in [`NOTICE`](NOTICE), which includes sippy's BSD-2-Clause attribution (sippy is a testbed behavioral baseline only, not a production dependency).
+
+## 项目来源（as-agent-loop 独立实验仓，2026-11-24 追加）
+
+本仓是以 `3rdparty-as` 为基线的**独立实验仓**，用于落地 agent-loop 工作流（方案见 `docs/handoff/2026-11-24-as-agent-loop-bootstrap-plan.md`）。
+
+- **来源仓路径**：`/home/shudong/project/3rdparty-as`
+- **源分支**：`R2612`
+- **源 commit**：`e254292`（快照时工作树干净，已核实）
+- **快照日期**：2026-11-24
+- **基线 tag**：`base-r2612-e254292`（本仓首个 commit）
+- **快照方式**：rsync 文件快照，排除 `.git/`、`.venv/`、各类缓存（`.mypy_cache/`、`.pytest_cache/`、`.ruff_cache/`、`.cache/`）、`node_modules/`、`airgap-out/`、`__pycache__/`；其余产品代码、tests/、docs/、testbed/、deploy/、scripts/、tools/、Makefile、pyproject.toml、uv.lock 等全部保留。
+- **独立性声明**：本仓与原仓无共同 git 历史、不设 remote、不 push、**不回流**；原仓后续演进与本项目脱钩（如需吸收上游改动，属未来可选的人工重放）。源仓在快照过程中保持只读、零改动。
+- **纪律继承**：工程纪律（make gate 四步门禁、守护测试、文档保史 append-only、证据三元组等）原样继承；git 操作限制在本仓解除（每独立任务自动 commit、message 说明 WHY、可建分支/tag，不 force-push 共享分支、不跳 hook），详见 `AGENT.md` §10 修订注记。
