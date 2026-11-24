@@ -13,3 +13,17 @@ findings:
   what_is_done: ''
   status: pending
   done: false
+- finding_requirement: |-
+    [severity: minor] — [P2] D1（覆盖并集，跨任务 seam；affects T03 (host), T01）。
+    T03 task_requirement §2 的待回写清单枚举 features.md 状态词、requirements/README.md
+    索引、prd.md/m8-test-plan-matrix.md 登记、VERSION/CHANGELOG，但遗漏 REQ-NF-19 文档
+    自身的回写项（符号锚点：req-nf-19-zero-loss-rolling-upgrade.md 头部 "Carried ADR:
+    to be drafted (planned number ADR-0032)" 行与 Status 行——ADR-0032 draft 落盘后
+    "to be drafted" 表述过时，须由维护者回写指向 draft 文件；REQ 文档编辑不在本 loop
+    写权限内）。rubric 依据（self-review.schema.yaml）：minor = cosmetic/comments；
+    纯文档清单完整性 scope、无行为/契约影响，按 hard_constraints 块 C doc-only 上限定
+    minor。要求结果：T03 待回写清单增补 REQ-NF-19 头部 Carried ADR 行与 Status 行的
+    维护者回写项。与 per-task T03-F1（batch-index）不重复：不同缺陷、不同锚点。
+  what_is_done: ''
+  status: pending
+  done: false
