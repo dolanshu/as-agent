@@ -62,3 +62,13 @@ harness/legacy/codebuddy/teams/
 
 # Office temporary lock files
 ~$*
+
+# WHY (2026-11-24, as-agent-loop bootstrap): execution/ holds agent-loop round
+# artifacts. Large binary/regenerable payloads (zip bundles, raw conversation
+# dumps inside round snapshots) bloat git history without audit value and are
+# not needed to reproduce a round (structured plans/reviews/retro stay tracked;
+# round comparability fields are recorded by archive_round.py). Keep them local.
+execution/**/*.zip
+execution/**/round*/**/conversation*
+execution/**/round*/**/*dump*
+execution/**/conversations/
