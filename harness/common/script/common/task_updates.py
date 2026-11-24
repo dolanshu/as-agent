@@ -14,7 +14,8 @@ What lives here
 - `apply_status(node, status)` — set `status` and rewrite `done` to
   match the invariant.
 - `append_what_is_done(node, addition)` — append-only with a
-  newline guard.
+  newline guard; auto-inserts the `--- round N (YYYY-MM-DD) ---`
+  separator when the addition lacks a `--- … ---` first line (F4).
 - `rewrite_task_requirement(node, new_text)` — overwrite the
   `task_requirement` field. Used by `update_requirement.py`. Refuses
   to silently delete content when `new_text` is empty.
@@ -40,7 +41,9 @@ The CLIs handle argument parsing and reporting.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
+import time
 from dataclasses import dataclass
 from typing import Optional
 
@@ -116,15 +119,41 @@ def apply_status(node, status: str) -> None:
 
 
 # ---------------------------------------------------------------- append-only what_is_done
+# WHY(F4, FEAT-001 retro): callers repeatedly forgot the mandatory
+# `--- round N (YYYY-MM-DD) ---` first line, producing unseparated audit
+# trails. The CLI now auto-inserts the separator when the addition's first
+# line is not already a `--- … ---` header. Backward compatible: an explicit
+# first-line header (round N, plan-review-block/unblock, review-fix round N,
+# re-assignment, …) passes through byte-identical, so existing callers,
+# selftests and the dryrun fixtures are unaffected.
+_ANY_SEPARATOR = re.compile(r"^--- .+ ---\s*$")
+_ROUND_SEPARATOR = re.compile(r"^--- round \d+ \(", re.MULTILINE)
+
+
 def append_what_is_done(node, addition: Optional[str]) -> None:
-    """Append `addition` to node['what_is_done'] with a newline guard."""
+    """Append `addition` to node['what_is_done'] with a newline guard.
+
+    Auto-separator (F4): when the addition's first line is not already a
+    `--- … ---` header, prepend `--- round N (YYYY-MM-DD) ---` where
+    N = existing `--- round <digit> (` separator count + 1 and the date is
+    today (local, same convention as archive_round's `date +%F`). An
+    explicit header is kept verbatim (backward compatible). An empty
+    addition stays a no-op.
+    """
     if addition is None:
         return
     if not isinstance(addition, str):
         raise ValueError("what_is_done_append must be a string")
+    if addition == "":
+        return
     current = node.get("what_is_done", "") or ""
     if current and not current.endswith("\n"):
         current = current + "\n"
+    first_line = addition.split("\n", 1)[0]
+    if not _ANY_SEPARATOR.match(first_line):
+        round_no = len(_ROUND_SEPARATOR.findall(current)) + 1
+        header = f"--- round {round_no} ({time.strftime('%Y-%m-%d')}) ---"
+        addition = header + "\n" + addition
     node["what_is_done"] = current + addition
 
 

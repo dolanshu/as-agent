@@ -40,10 +40,18 @@ find the matching `task_T<NN>.yaml` file.
       what_is_done_append  OPTIONAL string; appended to the task's
                            `what_is_done` (with a leading newline if
                            the field is non-empty). Use this to record
-                           a new round under R3.1; the script does NOT
-                           insert a separator for you — pass the
-                           `--- round N (YYYY-MM-DD) ---` header as
-                           the first line of the appended text.
+                           a new round under R3.1. SEPARATOR (F4): if the
+                           appended text's first line is already a
+                           `--- … ---` header (e.g.
+                           `--- round N (YYYY-MM-DD) ---`,
+                           `--- plan-review-block (…) ---`), it is kept
+                           verbatim (backward compatible). Otherwise the
+                           script auto-inserts
+                           `--- round N (YYYY-MM-DD) ---` as the first
+                           line — N = existing round-separator count + 1,
+                           date = today. WHY(F4, FEAT-001 retro): callers
+                           repeatedly forgot the header, producing
+                           unseparated audit trails.
       passed_commit        OPTIONAL string; ONLY accepted when
                            --type=test-plan. Full 40-char SHA from
                            the repo whose tree contains

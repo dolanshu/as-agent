@@ -39,7 +39,9 @@ expect() {
 
 # assert_grep <label> <pattern> <file>
 assert_grep() {
-  if grep -q "$2" "$3"; then ok "$1"; else bad "$1: pattern '$2' not in $3"; fi
+  # WHY(F4): `--` guards patterns starting with '-' (e.g. `--- round N (…) ---`)
+  # from being parsed as grep options.
+  if grep -q -- "$2" "$3"; then ok "$1"; else bad "$1: pattern '$2' not in $3"; fi
 }
 
 cli() { "${PY[@]}" "$CLI/$1.py" "${@:2}"; }
@@ -102,6 +104,16 @@ expect 0 "T02 -> blocked" cli update_status --type dev-plan \
 assert_grep "blocked keeps done:false" "done: false" execution/FEAT-900/dev_plan/cat-a/task_T02.yaml
 expect 2 "reject unknown update key" cli update_status --type dev-plan \
   --feature-id FEAT-900 --update-data '{"task_id":"T03","status":"done","name":"hack"}'
+# WHY(F4): auto-separator safety net — an append WITHOUT a `--- … ---` first
+# line gets `--- round N (today) ---` inserted (N = existing count + 1); an
+# explicit header passes through verbatim (backward compatible).
+assert_grep "F4: explicit header kept verbatim" "--- round 1 (2026-11-24) ---" execution/FEAT-900/dev_plan/cat-a/task_T01.yaml
+expect 0 "T01 append without header (auto round 2)" cli update_status --type dev-plan \
+  --feature-id FEAT-900 --update-data '{"task_id":"T01","status":"done","what_is_done_append":"Follow-up note without a separator."}'
+assert_grep "F4: auto round 2 inserted" "--- round 2 (" execution/FEAT-900/dev_plan/cat-a/task_T01.yaml
+expect 0 "T02 append without header (auto round 1)" cli update_status --type dev-plan \
+  --feature-id FEAT-900 --update-data '{"task_id":"T02","status":"blocked","what_is_done_append":"Blocker note without a separator."}'
+assert_grep "F4: auto round 1 on empty trail" "--- round 1 (" execution/FEAT-900/dev_plan/cat-a/task_T02.yaml
 
 echo "== 6. update_requirement =="
 expect 0 "rewrite T03 task_requirement" cli update_requirement --type dev-plan \
@@ -156,6 +168,19 @@ expect 0 "finding 1 -> disagreed (by exact match)" cli update_status --type dev-
   --feature-id FEAT-900 --update-data '{"task_id":"T01","finding_requirement_match":"[severity: major] — Missing edge-case coverage.\n","status":"disagreed"}'
 expect 2 "reject finding_index XOR match violation" cli update_status --type dev-self-review \
   --feature-id FEAT-900 --update-data '{"task_id":"T01","finding_index":0,"finding_requirement_match":"x","status":"done"}'
+# WHY(F4): finding-level auto separator — finding 2 gets its own round 1
+# even though finding 0 already carries an explicit round 1 in the same file.
+expect 0 "finding 2 append without header (auto round 1)" cli update_status --type dev-self-review \
+  --feature-id FEAT-900 --update-data '{"task_id":"T01","finding_index":2,"status":"done","what_is_done_append":"Typo fixed, no separator passed."}'
+"${PY[@]}" - execution/FEAT-900/dev_self_review/cat-a/task_T01.yaml <<'EOF'
+import sys, yaml
+data = yaml.safe_load(open(sys.argv[1]))
+trail = data["findings"][2]["what_is_done"]
+assert trail.startswith("--- round 1 ("), trail
+assert "Typo fixed, no separator passed." in trail
+print("PASS: F4 finding-level auto separator")
+EOF
+PASS=$((PASS+1))
 expect 0 "check_review_quality all" cli check_review_quality all --type dev-self-review --feature-id FEAT-900
 assert_grep "review summary counts findings" "total_findings: 3" execution/FEAT-900/dev_self_review/summary.yaml
 

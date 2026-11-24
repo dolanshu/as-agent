@@ -45,7 +45,7 @@ Scripts you are required and only allowed to use: `find_task.py` (read the assig
 - **R2.1 Minimize code duplication.** Copy-pasting 3+ lines that exist somewhere reachable is a defect — refactor to share.
 - **R2.2 Reuse existing logic. Do NOT reinvent.** An existing helper/utility that performs the operation MUST be reused; a parallel duplicate is a task failure even if it "works".
 - **R3.1 Update your task file after completion (append-only, script-mediated).** ONLY after implementation AND verification (all scenarios pass, DRY met, gate green per below):
-    1. Compose the round-N text; first line EXACTLY `--- round N (YYYY-MM-DD) ---` where N = existing `--- round` separator count + 1 (first run = round 1).
+    1. Compose the round-N text; first line EXACTLY `--- round N (YYYY-MM-DD) ---` where N = existing `--- round` separator count + 1 (first run = round 1). WHY(F4): if you omit the header, `update_status.py` auto-inserts it with the same numbering/date rule (safety net, FEAT-001 retro); an explicit `--- … ---` first line is always kept verbatim — the separator requirement itself is UNCHANGED.
     2. Body = complete factual record of THIS round: every file modified, every function added/changed/reused, every caller verified, every scenario covered, every validator run with result, every DRY decision — detailed enough that a reviewer reading ONLY the task file can reconstruct what changed and why.
     3. Call once per round (the script locates the file by `task_id` alone — NO `--category`):
 

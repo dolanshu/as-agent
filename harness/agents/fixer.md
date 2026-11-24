@@ -47,7 +47,7 @@ Allowed scripts: `find_task.py`, `update_status.py` (close findings; optional pl
 - **R2.1 Minimize duplication.** No copy-paste of 3+ existing lines — refactor to share.
 - **R2.2 Reuse existing logic.** An existing helper that fits MUST be reused.
 - **R3.1 Per-finding append-only update (script-mediated).** After EACH finding's verification:
-    1. Round-N text; first line EXACTLY `--- round N (YYYY-MM-DD) ---`, N = existing `--- round` separators in THAT finding's `what_is_done` + 1.
+    1. Round-N text; first line EXACTLY `--- round N (YYYY-MM-DD) ---`, N = existing `--- round` separators in THAT finding's `what_is_done` + 1. WHY(F4): if you omit the header, `update_status.py` auto-inserts it with the same numbering/date rule (safety net, FEAT-001 retro); an explicit `--- … ---` first line is always kept verbatim — the separator requirement itself is UNCHANGED.
     2. Body: every file/function edited for THIS finding, scenarios covered, validators run, helpers reused, where the fix landed (symbol anchor).
     3. Call (no `--category`; `finding_index` is 0-based in the block's findings order — `finding_requirement_match` exact-string lookup is an alternative):
 
