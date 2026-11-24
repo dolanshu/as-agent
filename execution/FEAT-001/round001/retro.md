@@ -19,7 +19,7 @@
 | # | 类别 | 现象 | 绕过方式（未改 harness 既有文件） | Phase 5 建议 |
 |---|---|---|---|---|
 | F1 | harness 环境假设 | step-0-setup.md 扫描命令假定 `rg` 在 PATH；本机（dev-win03ib7niepf0）zsh 无 rg | 系统 grep 等价执行，kickoff 块如实注记 | step 文件给出 rg 缺失 fallback（grep -ril）或 precheck 增加 rg 可用性检查 |
-| F2 | CLI 副产物 | append_task/update_status 生成 0 字节锁文件（.append_task.lock、task_T*.yaml.lock），仓 .gitignore 未覆盖 → 随 explicit-path commit 入库（965372f 起多个 commit 含锁文件） | 如实保留（不改 .gitignore、不重写历史）；后续 commit 不再主动 add 锁文件 | CLI 用 tempfile/进程锁替代持久锁文件，或 harness 落盘时同步建议 .gitignore 条目（一次性、经批准） |
+| F2 | CLI 副产物 | append_task/update_status/archive_round 生成 0 字节锁文件（.append_task.lock、task_T*.yaml.lock、.archive_round.lock），仓 .gitignore 未覆盖 → 随 explicit-path commit 入库（965372f 起多个 commit 含锁文件） | 已入库者如实保留（不改 .gitignore、不重写历史）；后续不再主动 add 锁文件；收尾时删除未跟踪的瞬态 .archive_round.lock（0 字节、锁已释放）保 git status 干净 | CLI 用 tempfile/进程锁替代持久锁文件，或 harness 落盘时同步建议 .gitignore 条目（一次性、经批准） |
 | F3 | CLI 人机工程 | -h 契约输出长，终端一次读取被截断（前会话） | 分段 sed -n 读取 | -h 输出精简 + 完整契约指向 reference 文档 |
 | F4 | CLI 契约易错点 | update_status 的 what_is_done_append 不自动插 `--- round N ---` 分隔首行，调用者易漏（implementer R3.1 审计依赖它） | payload 构造脚本统一加首行 | CLI 增加 --round 参数自动插分隔行，或校验首行格式告警 |
 | F5 | step 文档缺口 | update_status 会同步更新 category.yaml/summary.yaml 聚合，但 step-4/implementer 的 explicit-path commit 指引只点名 task yaml → T01/T02 聚合变更滞留工作树，T03 commit 才带上 | T03 commit 显式补 add 聚合文件并注记 | implementer.md/step 文档明确：status 更新后 commit 须含 summary/category 聚合路径 |
