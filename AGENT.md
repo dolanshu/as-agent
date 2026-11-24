@@ -194,6 +194,8 @@ Every architecture decision leaves a record in `docs/architecture/adr/`. The reg
 
 `make gate` = `ruff format --check` → `ruff check` → `mypy` → pytest (unit/contract layers). Four fixed steps; AST scanning is **not** in the gate.
 
+> **2026-11-24 Phase 1 扫描面注记（保史追加，四步定义未动）**：实测发现 ruff 扫全仓 `.`，harness/ 移植代码并非如方案预期「不在扫描面」。处置：根 pyproject.toml 的 `[tool.ruff] extend-exclude` 加入 `harness`（WHY 注释就地，先例同 research 排除）——harness 是近乎原样移植的编排工具非产品代码，其质量由 `harness/common/script/selftest.sh`（73 项）守护；mypy 本就 src-only，pytest 不收集 harness。门禁四步定义与 Makefile 均未改动。
+
 **AST scanning ownership**: AST scanning (checks whether non-obvious code is annotated with its ADR, corresponding to REQ-G-3) runs **outside** `make gate` (ADR-0015). Trigger it with the `make gate-strict` target (`make gate` four steps + AST scanning). `make gate` itself stays the four fixed steps, keeping fast feedback.
 
 Local also has four layers, each an independent target: ① fast (`make test-unit`, `unit or contract`) → ② integration (`make test-integration`) → ③ e2e (`make test-e2e`) → ④ performance (`make test-perf`, not in the commit gate). AST scanning is not part of these four layers; trigger it separately per the line above.

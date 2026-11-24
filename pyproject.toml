@@ -90,6 +90,16 @@ extend-exclude = [
   "dist",
   # Archived D9/D10 exploratory code/evidence is outside the routine format/lint gate.
   "testbed/simulators/resip-probe/research",
+  # WHY(2026-11-24, Phase 1): harness/ holds orchestration tooling ported
+  # near-verbatim from ntas-ml (schemas/CLIs/reference) plus archived legacy
+  # assets — not product code. Keeping it byte-close to the read-only source
+  # outweighs reformatting ~20 files / ~214 lint edits (incl. import-order
+  # restructuring) that risk behavior drift in the authoritative artifact CLIs.
+  # harness quality is guarded by its own harness/common/script/selftest.sh
+  # (73 checks) instead. The make gate four-step DEFINITION is untouched
+  # (AGENT.md §9); this only aligns the ruff scan surface with the plan's
+  # "harness 不在扫描面" premise. Same precedent as the research exclusion above.
+  "harness",
 ]
 
 [tool.ruff.lint]
