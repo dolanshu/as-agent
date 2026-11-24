@@ -2,4 +2,11 @@
 
 存放从 ntas-ml 移植的 9 个域无关制品 CLI：find、append、update_status、update_requirement、compute_parallel_batches、check_plan_quality、check_review_quality、count_diff_lines、unwrap_md（stdlib + PyYAML，flock 锁 + 状态机 + 拓扑并行分批 + 质量 lint）。
 
-WHY：制品只允许经 mutating CLI 写入（hard constraint），保证状态机与并发安全；CLI 是 loop 各步唯一的制品写入通道。后续按域化需要新增 archive_round.py（round 一键快照）。本目录当前为占位骨架，Phase 1 落地并逐个 `-h` 与最小样例自测。
+WHY：制品只允许经 mutating CLI 写入（hard constraint），保证状态机与并发安全；CLI 是 loop 各步唯一的制品写入通道。后续按域化需要新增 archive_round.py（round 一键快照）。
+
+Phase 1 已落地（9 个 CLI + `../common/` 10 个依赖模块，源：ntas-ml tas_dev/.cursor/common/script/，只读移植）。调用约定：
+
+- 从仓根运行（`execution/` 相对 CWD 解析，见 `../common/feature_paths.py` 的 WHY(port) 注记）。
+- 统一入口：`uv run --with pyyaml python harness/common/script/cli/<name>.py …`（workspace 成员不依赖 PyYAML，故用 `--with` 临时注入，不改 pyproject）。
+- 每个 CLI 的完整契约见 `-h`；全链自测记录见 [SELFTEST.md](SELFTEST.md)，复跑：`bash harness/common/script/selftest.sh`。
+- 纪律与步骤闸门引用单源：`harness/common/reference/hard_constraints.md`、`loop_cli_scripts.md`。
