@@ -41,3 +41,17 @@
 - **不做 model pinning**：ntas 的按角色钉模型能力放弃；所有角色用会话默认模型。理由：当前 IDE 的 model 字段语义（tier 而非具体模型）不可确证，且方案明确允许放弃。
 - **原生注册目录未确证**：见 §1 证据 2；采用显式读取降级方案，功能等价但失去 IDE 自动触发/斜杠命令便利。
 - **派发工具名随 IDE 变化**：本适配层不硬编码工具名，以 `AGENT.md` §10.1 对照表 + 实测为准。
+
+## 4. 角色定义索引（Phase 2 落地，2026-11-24）
+
+dev-loop 四角色已就位（移植自 ntas-ml `dev-*-subagent` 定义，域化映射见 `../skills/dev-loop/SKILL.md` 映射表；共性结构：角色定位 → 唯一可写制品声明 → CLI 纪律（先 `-h` 读契约、禁手改制品）→ Non-Negotiable Inputs → 链接 `../common/reference/hard_constraints.md` 与 `../common/schema/`）。critic 角色见 `critic.md`（Phase 3，独立落地）。
+
+| 角色文件 | Scenario / Scope 参数 | dev-loop 步骤 | 唯一可写制品 |
+|---|---|---|---|
+| [`planner.md`](planner.md) | `Scenario: solution` | Step 1 | `execution/<fid>/solution.md`（7 节契约 + direction-only callout + brainstorm trace） |
+| [`planner.md`](planner.md) | `Scenario: plan-design` | Step 2 | `dev_plan/` 树（仅经 `append_task.py`；E18 任务规格模板 + ADR-0020 toggle 裁决节） |
+| [`implementer.md`](implementer.md) | 单任务（`Task: <T??>`） | Step 4 | allowlist 内源码 + 本任务 `what_is_done`/`status`（仅经 `update_status.py`，R3.1 append-only） |
+| [`reviewer.md`](reviewer.md) | `Scenario: plan-review\|task-review` × `Scope: per-task\|overall` | Step 3 / Step 5 | `dev_self_review/` findings（仅经 CLI）；plan-review 另有配对 finding 的 `update_requirement.py` 重写与四前提 unblock；task-review 仅 critical 时 done→blocked flip |
+| [`fixer.md`](fixer.md) | 单任务（`Task: <T??>`） | Step 6 | allowlist 内源码 + 本任务 findings 状态（done/blocked/disagreed 三路径）+ R3.2 条件性 dev-plan unblock |
+
+派发要点（与 §2.2 一致）：spawn prompt 必须写明角色文件路径 + Scenario/Scope 参数；reviewer/fixer 的 Final Report 机器行（`max_finding_severity = …`、`append_recommendation_count = N`、`reassign_recommendation_count = N`）是编排器 HARD-RULE 判定与移交的唯一读取通道，格式契约见各角色文件。防噪声 rubric（符号锚点、severity 引 rubric 禁先例、doc-only≤minor）单源于 `hard_constraints.md` 块 C，reviewer.md 内嵌引用。
