@@ -226,6 +226,8 @@ Nothing may be committed while the local gate is red. **The local gate's conclus
 
 > **2026-11-24 追加（派发对照表补充说明）**：本项目 harness 位于 `harness/`，loop 编排见 `harness/skills/dev-loop`（Phase 2 落地）；上表为原仓 Trae/CodeBuddy 对照，沿用并待 Phase 1 实测补 Qoder 适配（`harness/agents/`）。旧 `.trae/skills/`、`.codebuddy/` 资产已归档至 `harness/legacy/`，不再作为派发入口。git 相关硬约束以 §10.5 为准。
 
+> **2026-11-24 追加（Phase 1 实测完成）**：Qoder 系 IDE 适配实测结论与采用方案见 `harness/agents/README.md`：原生 skill/agent 注册目录不可确证，采用「编排会话显式读取 harness/skills/<name>/SKILL.md + IDE Agent/Task 派发」降级方案；spawn prompt 自包含硬约束（hard_constraints 链接 + allowlist + feature-id）；不做 model pinning（记为局限）。
+
 Dispatching a writing subagent:
 
 1. The `prompt` must be self-contained: goal, boundaries, verification commands, report format, and all hard constraints (e.g., ~~"do not run git commit"~~（2026-11-24 失效：本仓 git 纪律见 §10.5，改为「每独立任务自动 commit、message 说明 WHY」）, "only this one file may be changed"). CodeBuddy additionally needs `name` and `mode = "acceptEdits"` (passing `name` auto-enables team mode and creates the team; no separate `team_create` needed).
