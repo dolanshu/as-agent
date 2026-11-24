@@ -32,6 +32,12 @@ captures/
 tmp/
 .tools/
 
+# WHY (2026-11-24, Phase 1): loop Final-summary files are one-shot local
+# artifacts per harness/common/reference/loop_final_summary.md — they live
+# only on the user's machine, never staged or committed (same rationale as
+# the ntas source repo's output/ ignore rule).
+output/
+
 # Airgap bundle output (regenerable via docs/delivery/scripts/bundle-images.sh;
 # kept local-only per maintainer ruling 2026-11-04, never committed)
 airgap-out/

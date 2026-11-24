@@ -1,0 +1,26 @@
+# Anti-patterns for the dev-loop skill (and every dev-loop subagent it spawns)
+
+These anti-patterns apply to the `harness/skills/dev-loop/SKILL.md` orchestration loop and to the subagents that loop spawns. The universal set below is domain-neutral; loop-specific extras (e.g. test-loop's assertion-strength items) live in that loop's own reference once it lands (Phase 2).
+
+WHY(port): ported from ntas-ml `tas_dev/.cursor/common/reference/dev_anti_patterns.md` (universal section). Adaptations: Cursor-specific tooling wording made IDE-neutral; the ntas parallel-writer ban replaced by this repo's single-writer discipline; git push wording replaced by commit (no remote); anti-noise items appended (single source: `hard_constraints.md` block C).
+
+## Universal anti-patterns
+
+- **Do not run more than one WRITING subagent in flight at the same time.** One writer per worktree (Implement / Fix / any source-mutating step); a second writer's changes land on the wrong branch or overwrite each other, and the failure is silent. Read-only review batches may run in parallel per [`loop_step_gating.md`](loop_step_gating.md).
+- **Do not auto-advance past a big step without explicit user approval.** Every big step ends with a user-approval gate (structured-question tool when the IDE has one, else a plain-text option list). Skipping it trains the loop to be opaque and removes the user's last chance to course-correct cheaply.
+- **Do not hand-edit any file under `execution/<feature-id>/dev_plan/` or `execution/<feature-id>/dev_self_review/`** — including `category.yaml`, `task_T<NN>.yaml`, and `summary.yaml`. Every mutation goes through `append_task.py` / `update_status.py` / `update_requirement.py`. The CLIs enforce schema invariants (status/done coupling, loop-dir-wide globally unique contiguous task_ids, no duplicates, unique category id+name) that hand-edits silently break.
+- **Do not eyeball the `dev_plan/` / `dev_self_review/` tree to pick which task to spawn next** at any per-task step. Every loop step starts by enumerating its work batch via `find_task.py --limit 10` (with the status / `--task-id` filter that step requires) and re-queries until the matching set is drained. Walking the tree by hand silently skips tasks whose status changed between rounds and re-processes tasks already closed.
+- **Do not pre-fill `what_is_done`, `status: done`, or `done: true` in the plan during the Plan step.** Those fields belong to the implementer and the fixer, not the planner. The planner emits `status: pending`, `done: false`, `what_is_done: ""` for every freshly-created task.
+- **Do not re-implement scope the review did not flag during the Fix step.** The fix subagent is strictly review-driven: its scope is the union of `finding_requirement` values for the task block it owns, nothing more.
+- **Do not read source files outside the allowlist, even "just for context".** That is a [`hard_constraints.md`](hard_constraints.md) violation (block A).
+- **Do not read any IDE's conversation history / agent transcripts, or files surfaced via the IDE's "open / recently viewed files" channel.** That is a [`hard_constraints.md`](hard_constraints.md) violation (block A, CHEATING clause).
+- **Do not do git commits from the orchestrator on behalf of a subagent.** Each subagent owns its own commit (one narrow exception: the orchestrator-side commit that lands a Plan-Review round's `append_recommendation` tasks, because subagents never call `append_task.py --type dev-plan` themselves). No push — this repo has no remote.
+- **Do not ask yes/no, single-choice, or option-pick questions as plain text when the IDE's structured-question tool would do.** Step-0 setup, every step-gating approval, the post-Solution option pick, the post-review follow-ups — all structured. Plain text is reserved for genuinely free-form input (feature id, allowlist paths, revision notes).
+- **Do not skip any dimension or any check item in the multi-dimensional review sections of the plan-review and task-review subagents.** Even N/A check items must be explicitly judged. The reviewer is the loop's quality gate; partial coverage poisons the gate.
+
+## Anti-noise anti-patterns (new in this repo — full rules in hard_constraints.md block C)
+
+- **Do not cite bare line numbers as the primary anchor of a finding.** Anchor on symbols (function / class / ADR / REQ clause); a line number is an auxiliary hint only, re-verified against the current tree in the same round.
+- **Do not grade severity by precedent.** "Same as F12" / "F12 pattern" citations are forbidden — each finding is graded independently against the rubric text in `self-review.schema.yaml`. Precedent citation lets one mis-graded finding inflate all its descendants.
+- **Do not file a doc-only finding above `minor`.** Wording / formatting / comment-text issues with no behavioral or requirement-coverage impact are capped at minor; grade the underlying violation instead when one exists.
+- **Do not silently drop or endlessly re-litigate a suspected false positive.** The orchestrator has exactly ONE re-check channel per finding (fresh read-only subagent); the verdict is appended to the audit trail via `update_status.py`. No second re-check, no silent dropping.
