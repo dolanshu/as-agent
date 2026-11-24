@@ -55,6 +55,10 @@ deploy/compose/.env
 .workbuddy/
 # CodeBuddy auto-generated team session state (rules/ stays tracked)
 .codebuddy/teams/
+# WHY: .codebuddy/ archived to harness/legacy/codebuddy/ on 2026-11-24; the
+# original ignore rule above no longer matches the new path, so team session
+# state stays untracked at its archived location too (same rationale).
+harness/legacy/codebuddy/teams/
 
 # Office temporary lock files
 ~$*
