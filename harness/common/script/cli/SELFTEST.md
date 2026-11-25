@@ -38,3 +38,14 @@ uv run --with pyyaml python harness/common/script/cli/<name>.py …
 - 首轮 71/72：唯一 FAIL 是测试预期错误——renumber 不带 `--fix-id-gap` 按源设计返回 0（opt-in no-op），并非 exit 2。已修正 selftest.sh 预期为 exit 0 + skipped 消息断言；CLI 行为本身与源一致，未改动。
 - 环构造方式：先 append T01 depends 悬空 T02（append 只做形状校验，悬空降级为 batches warning），再 append T02 depends T01 闭环——同时验证了悬空容忍与环检测两条路径。
 - passed_commit 规则 2/3（失效 SHA 覆盖、committer-date 新者胜）由 `common/task_updates.apply_passed_commit` 实现并随源移植，本轮覆盖规则 1 与非法 SHA 拒绝；规则 2/3 的多 commit 场景留待 Phase 2 test-loop 集成测试。
+
+## 补记：2026-11-25 复跑（Task #9 文档补齐前验证，append-only，不改写上方 Phase 1 记录）
+
+- 日期：2026-11-25
+- 环境：linux (WSL2, Ubuntu 22.04) / uv workspace（8 成员）/ bash；脚本自定位仓根，仓内 `tmp/` 一次性沙箱运行，真实 `execution/` 零触碰（自测后 `git status` 干净）
+- 复跑命令与结果（两脚本 exit 0）：
+  - `bash harness/common/script/selftest.sh` → **85 passed, 0 failed**
+  - `bash harness/skills/critic/scripts/selftest_archive_round.sh` → **34 passed, 0 failed**
+- 与 Phase 1 记录（73 checks / 9 CLI）的差异：分节结构仍为 14 节、编号一致，断言总数 73 → 85；增量来自后续批次增强——第 1 节现已含 archive_round `-h` 探针与 F3 exit-3 契约断言（本节 14 checks）；archive_round 全链 34 checks 由上方独立自测脚本记录（Phase 3 新增，Phase 1 时不存在）。
+- 动态数字漂移注记：第 13 节 count_diff_lines 本轮实测 `total=12263 ex_ut=12263 ex_ut_ex_comment=11435`（Phase 1 记录为 6356/6356/5649）——该节对真实仓按 `git diff <base>..HEAD` 只读统计，数字随 HEAD 谱系自然增长，非回归。
+- 现场观察（只记录不改动，selftest.sh 不在本任务修订范围）：selftest.sh 第 1 节标题仍写 "all 9 CLIs"，而该节实际已覆盖全部 10 个 CLI 的 `-h` 契约（archive_round 经末尾探针 + exit-3 grep 断言单独验证），属标题字样滞后，留待下次触碰该脚本时顺手修正。
