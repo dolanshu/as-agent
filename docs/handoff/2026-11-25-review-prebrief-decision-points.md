@@ -1,5 +1,10 @@
 # 决策点预审摘要 — as-agent-loop 双试点收尾（2026-11-25）
 
+> **修订注记（2026-11-26，经维护者反馈修订）**
+> 1. 初版 D7 只列文件名、未写材料所在分支与查看方式，维护者需另派 agent 重新盘点——本次修订补齐（见重写后的 D7「本次人工 review 范围与材料位置总表」）。
+> 2. 初版把 AI 审计记录（pilot-a-review/-round2、critic-review 正文）错标为"需要人工 review"；实际人工 review 的对象是其绑定的裁决/签字/复核动作，不是复读 AI 审计正文——本次修订新增「人工 review 判定规则」节予以澄清。
+> 本次修订仅改本文档：新增判定规则节、重写 D7、D6 追加范围外指针；D1–D5 结论内容不改写。
+
 **性质与定位**：本文档是 AI 生成的决策点预审摘要（review prebrief），仅供维护者人工 review 提效使用，不构成任何签字、裁决、合并或回写授权；覆盖 as-agent-loop 双试点收尾后全部待维护者决策项，每条给出 现状（引用文件与关键行）/ 可选项 / 预审建议（含理由）/ 依据路径。
 
 **素材与读取方式**：main 侧素材直接读取（FEAT-001 两份 review、FEAT-001 round001 retro、Pilot A handoff、ADR-0032、next-batches、features.md）；feat 分支侧素材一律以 `git show feat/feat-002-whitelist-and:<路径>` 只读查看（FEAT-002 round001 retro、critic-review、Pilot B handoff、self_critic、ADR-0033；0033 精确文件名经 `git ls-tree` 确认为 `docs/architecture/adr/0033-peer-allowlist-and-match.md`），全程未 checkout/restore 改动工作树；源仓 3rdparty-as 与 ntas-ml 全程零触碰。
@@ -14,7 +19,7 @@
 | D4 | m2-native 环境补包复跑（apt 装 libpopt-dev/libc-ares-dev，D3 合并前置） | 尽早补包复跑（维护者执行或显式授权），复跑结果直接决定 D3 路径 |
 | D5 | 待回写清单合并索引（features.md / REQ-NF-19 头部 / PRD / matrix / test-plan / VERSION） | 按 FEAT-001/FEAT-002 侧分批回写，随各自裁决同批落盘，VERSION 单独按发布节奏定 |
 | D6 | 既有维护者签字/独立复核项（critic-review §5/§6、E16 三份等） | critic-review §5 独立复核优先处置（合并裁决直接输入）；其余维持 next-batches §3.3 指针不重复展开 |
-| D7 | review 阅读顺序建议（5 份核心 review 文件） | 按 FEAT-001→FEAT-002、review→retro 顺序读，与 D1–D6 依赖对应 |
+| D7 | 本次人工 review 范围与材料位置总表（最小人工范围 4 项 + 5 份核心材料位置 + 配套材料） | 范围按「人工 review 判定规则」四条划定；材料位置含所在分支与 git show 只读命令，与 D1–D6 依赖对应 |
 
 ## 二、决策点明细
 
@@ -75,16 +80,54 @@
 - 可选项：维护者直接逐项签字 / 授权独立 agent 复核后代呈 / 维持 pending 排期。
 - 预审建议：critic-review §5 优先处置——它是 D3 合并裁决的直接输入，建议按其原文口径"另派 agent 回正文逐条实证"或维护者亲自复核后再合入 D3 判断；E16 等既有项维持 next-batches §3.3 既有指针与节奏，不因本批次改变优先级。
 - 依据路径：feat 分支 docs/reviews/2026-11-24-feat-002-critic-review.md §5/§6 + feat 分支 execution/FEAT-002/round001/self_critic.md（Header 独立性声明）；docs/reviews/2026-11-02-e16-f5-route-set-review.md、2026-11-02-e16-f12-docs-review.md、2026-11-02-e16-f12-impl-review.md；docs/handoff/2026-11-24-as-agent-loop-next-batches.md §3.3（L59–64）；docs/handoff/2026-11-24-feat-001-adr-0032-pilot-a.md §5。
+- 范围外指针（2026-11-26 维护者裁决）：E16 三签字（2026-11-02-e16-f5-route-set-review.md、-f12-docs-review.md、-f12-impl-review.md）等既有遗留项不在本次 review 范围，仅作指针保留。
 
-### D7 — review 阅读顺序建议（决策点 f）
+### 人工 review 判定规则（2026-11-26 新增）
 
-- 建议顺序与依据：按 FEAT-001→FEAT-002、review 记录→retro 复盘排序，与 D1–D6 的依赖对应（D1 依赖第 1–3 份，D2/D3/D6 依赖第 4 份及配套材料）。
-- 第 1 份 docs/reviews/2026-11-24-feat-001-pilot-a-review.md（main，直接读取）——关注：round 1 五 finding 的 8 列 Adjudication（裁决列均待维护者），尤其 2 个 major（证据边界条款落点、判据 4 可配置属性）即 ADR-0032 两处实质覆盖修复。
-- 第 2 份 docs/reviews/2026-11-24-feat-001-pilot-a-review-round2.md（main，直接读取）——关注：reviewer-as-fixer 重写与 5/5 关闭确认、0 新 finding 的收敛，及 proceed 为 pilot 代行批准（非维护者签字）。
-- 第 3 份 execution/FEAT-001/round001/retro.md（main，直接读取）——关注：HARD-RULE 强制回环真实触发（major→强制 round 2）、噪声率 60% 口径、F1–F8 摩擦点（对应 next-batches 序 6/7 的机制类建议）。
-- 第 4 份 docs/reviews/2026-11-24-feat-002-critic-review.md（feat 分支，git show 只读）——关注：唯一 gap G-P1-1 的立案→fixer 回环→复核闭环链条，以及 §5 独立复核留白与 §6 签字 pending（D6 的直接对象）。
-- 第 5 份 execution/FEAT-002/round001/retro.md（feat 分支，git show 只读）——关注：全 8 步 + critic 闭环证据、标准 exit 标签首次走通、F9–F13 增量摩擦点与 Pilot A 对比表。
-- 配套材料（不占 5 份名额）：两份 pilot handoff（Pilot A §8 / Pilot B §5 待回写清单）、ADR-0032/0033 正文（0033 在 feat 分支）、execution/FEAT-002/round001/self_critic.md（critic 主制品、critic-review §5 独立复核的直接对象）、docs/requirements/features.md、next-batches §3。
+本次人工 review 的对象按以下四条规则判定（D7 范围表据此划定）：
+
+1. **绑定维护者专属闸门的产出 → 必须人工**：产出凡绑定维护者专属闸门——裁决列空、签字位空、状态回写、分支合并——该闸门动作必须由维护者（或其显式授权）完成，agent 不代行。
+2. **会被后续流程消费的 AI 结论性文档 → 人工裁决必需**：ADR draft accepted 后即成为实现依据、合并裁决直接改变分支状态，此类结论性文档必须人工裁决；review 对象是其内容（结论是否成立），而非记录本身。
+3. **AI 过程记录 → 无需逐字 review**：retro、review 记录、CLI 制品等过程记录仅供追溯与抽查，不要求人工复读；除非其中显式标注"需人接手"的待办（该待办绑定的动作仍须人工完成）。
+4. **已裁决事项 → 不重开**：已裁决的方向与结论不因本批次重开；已裁决遗留项按维护者 2026-11-26 范围裁决移至 D6 范围外指针。
+
+**三份 AI 审计记录的明确说明**：pilot-a-review、pilot-a-review-round2、critic-review 的正文属裁决输入材料，不要求人工逐字复读；人工动作只是其绑定的裁决/签字/复核——pilot-a-review 的 Adjudication 裁决列填写（绑定 D1）、critic-review 的 §5 独立复核与 §6 签字（绑定 D6）；round2 无新增人工动作（proceed 为 pilot 代行批准，其收敛结论由 D1 定稿动作消费）。
+
+### D7 — 本次人工 review 范围与材料位置总表（2026-11-26 重写）
+
+- 重写说明：初版 D7 只列文件名、缺所在分支与查看方式（维护者反馈缺陷①），且曾把 AI 审计记录误标为"需要人工 review"（缺陷②）；现按「人工 review 判定规则」重写为范围与位置总表。初版阅读顺序建议保留：按 FEAT-001→FEAT-002、review 记录→retro 复盘排序，与 D1–D6 依赖对应。
+
+**最小人工范围表（4 项）**：
+
+| # | 人工范围项 | 位置（分支） | 人工动作 | 对应决策点 |
+|---|---|---|---|---|
+| 1 | ADR-0032 定稿（draft→accepted，含 300 s 边界值提案与 toggle 四问裁决） | main | 逐条评审 Decision 1–6 后定稿，并同步 adr/README Register 与 ledger | D1 |
+| 2 | ADR-0033 定稿 + 三项语义 Open items (a)(b)(c) 裁决 | feat/feat-002-whitelist-and | 评审 Decision D1–D5 + Open items 三项裁决后定稿；与分支合并同批考虑 | D2 |
+| 3 | Pilot B 分支 feat/feat-002-whitelist-and 合并裁决（前置：m2-native 补包复跑全绿） | feat/feat-002-whitelist-and（合并目标 main） | 先完成 m2-native 补包复跑（维护者执行或显式授权）全绿，再三选一裁决并留裁决记录 | D3（前置 D4） |
+| 4 | critic-review §5 独立复核 + §6 签字 | feat/feat-002-whitelist-and | 按其原文口径回正文逐条实证（或维护者亲自复核）后填 §5、签 §6 | D6 |
+
+**5 份核心材料位置表**（性质口径：AI 审计记录 = 裁决输入，人工动作是其绑定的裁决/签字/复核而非复读正文；retro = 过程记录，人工可抽查不必复读）：
+
+| # | 文件路径 | 所在分支 | 查看方式 | 性质 |
+|---|---|---|---|---|
+| 1 | docs/reviews/2026-11-24-feat-001-pilot-a-review.md | main | 直接打开 | AI 审计记录 = 裁决输入（Adjudication 裁决列空待维护者 → 绑定 D1） |
+| 2 | docs/reviews/2026-11-24-feat-001-pilot-a-review-round2.md | main | 直接打开 | AI 审计记录 = 裁决输入（proceed 为 pilot 代行批准，非维护者签字） |
+| 3 | execution/FEAT-001/round001/retro.md | main | 直接打开 | retro = 过程记录，人工可抽查不必复读 |
+| 4 | docs/reviews/2026-11-24-feat-002-critic-review.md | feat/feat-002-whitelist-and | `git show feat/feat-002-whitelist-and:docs/reviews/2026-11-24-feat-002-critic-review.md` | AI 审计记录 = 裁决输入（§5 复核留白 / §6 签字 pending → 绑定 D6） |
+| 5 | execution/FEAT-002/round001/retro.md | feat/feat-002-whitelist-and | `git show feat/feat-002-whitelist-and:execution/FEAT-002/round001/retro.md` | retro = 过程记录，人工可抽查不必复读 |
+
+**配套材料**（不占 5 份名额）：
+
+| 材料 | 文件路径（精确文件名） | 所在分支 | 查看方式 |
+|---|---|---|---|
+| ADR-0032 | docs/architecture/adr/0032-zero-loss-rolling-upgrade.md | main | 直接打开 |
+| ADR-0033 | docs/architecture/adr/0033-peer-allowlist-and-match.md | feat/feat-002-whitelist-and | `git show feat/feat-002-whitelist-and:docs/architecture/adr/0033-peer-allowlist-and-match.md` |
+| self_critic.md | execution/FEAT-002/round001/self_critic.md | feat/feat-002-whitelist-and | `git show feat/feat-002-whitelist-and:execution/FEAT-002/round001/self_critic.md` |
+| Pilot A handoff | docs/handoff/2026-11-24-feat-001-adr-0032-pilot-a.md | main | 直接打开 |
+| Pilot B handoff | docs/handoff/2026-11-24-feat-002-whitelist-and-pilot-b.md | feat/feat-002-whitelist-and | `git show feat/feat-002-whitelist-and:docs/handoff/2026-11-24-feat-002-whitelist-and-pilot-b.md` |
+| features.md / next-batches | docs/requirements/features.md、docs/handoff/2026-11-24-as-agent-loop-next-batches.md | main | 直接打开 |
+
+- 查看纪律：feat 分支材料一律 `git show feat/feat-002-whitelist-and:<路径>` 只读查看，勿 checkout/restore；源仓 3rdparty-as 与 ntas-ml 全程零触碰。
 
 ## 三、AI 辅助边界声明
 
