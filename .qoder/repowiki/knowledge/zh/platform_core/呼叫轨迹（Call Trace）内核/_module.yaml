@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: platform_core/call_trace
+title: 呼叫轨迹（Call Trace）内核
+scope:
+    - src/platform/src/as_platform/trace/
+source_files: []
+depends_on: []
+related_to: []

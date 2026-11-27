@@ -1,0 +1,132 @@
+version: 1
+
+scope:
+  include:
+    - "src/**"
+    - "tests/**"
+    - "testbed/**"
+    - "deploy/**"
+    - "harness/**"
+    - "scripts/**"
+    - "tools/**"
+    - "docs/architecture/**"
+    - "docs/requirements/**"
+    - "docs/product/**"
+    - "docs/operations/**"
+    - "docs/delivery/**"
+    - "docs/agents/**"
+    - "docs/acceptance/report.md"
+    - "docs/acceptance/m8-test-plan-matrix.md"
+    - "docs/plan.md"
+    - "docs/SIP_stack_selection.md"
+    - "AGENT.md"
+    - "README.md"
+    - "CONTRIBUTING.md"
+    - "Makefile"
+    - "pyproject.toml"
+    - "uv.lock"
+    - "VERSION"
+    - "CHANGELOG.md"
+  exclude:
+    - ".git/**"
+    - ".venv/**"
+    - ".cache/**"
+    - ".mypy_cache/**"
+    - ".pytest_cache/**"
+    - ".ruff_cache/**"
+    - ".tools/**"
+    - "**/__pycache__/**"
+    - "**/node_modules/**"
+    - "**/build/**"
+    - "**/dist/**"
+    - "output/**"
+    - "tmp/**"
+    - "execution/**"
+    - "docs/reviews/**"
+    - "docs/handoff/**"
+    - "docs/acceptance/artifacts/**"
+    - "testbed/simulators/resip-probe/research/**"
+    - "deploy/compose/certs/**"
+
+repowiki:
+  template: architecture
+  notes:
+    - text: 使用中文组织 RepoWiki。把本仓描述为单租户、本地部署、位于运营商 IMS 网络之外的第三方 AS；仅实现 ISC 接入，不含媒体、CDR/计费、LI、Diameter Sh、多租户、GitOps 或 Kubernetes Operator。
+    - text: 以 src/ 五个产品成员为架构主干：platform 内核、translation 与 anti-fraud 信令应用、config-service 与 console 控制面服务；不要把 apps/ 误解为 Web 前端。
+    - text: 明确区分架构目标与当前实现。逐用例独立 Deployment 是 ADR-0002 的目标形态，当前 Helm 仍渲染单个 AS Deployment；不得把目标拓扑写成已落地事实。
+    - text: 代码与守护测试是判断当前行为的首要证据，README、ADR 与设计文档用于解释意图；文档之间存在历史状态差异时，指出差异而不是静默消除。
+    - text: ADR 仅在文件头状态为 accepted 时作为约束依据；draft 与 skeleton 必须显式标注，不能把提议或历史方案描述为当前承诺。
+    - text: VERSION 是产品发布版本唯一来源，各 workspace 成员的 pyproject.toml 版本是组件接口版本；Python 3.10 与 uv workspace 是当前工程基线。
+    - text: 生产 SIP 栈为 reSIProcate，依据 ADR-0019；sippy 仅是 testbed/ 下行为基线参考，不是生产依赖。重点追踪 Python 胶合层、native 扩展和恢复路径之间的调用关系。
+    - text: 对未接线、条件启用、仅探针或证据用途的能力保持诚实标注，例如 OTLP 导出、Prometheus 标准 scrape、SIP 响应生产计数与真实集群验收；不得由接口存在推断端到端可用。
+    - text: 不发布或推断 CPS、并发、吞吐、延迟等容量结论；O1 未解决，testbed 的真实 socket 性能结果也不是运营商现网证据。
+    - text: 本仓是 as-agent-loop 独立实验仓。产品基线源自 3rdparty-as 的 R2612 文件快照，同时重点说明 harness/ 编排与本轮实验范围，不把实验仓身份混同于产品品牌。
+  documents:
+    - title: 项目总览、系统分层与信任边界
+      goal: 说明产品定位、IMS 网络位置、五层职责、数据平面、交付边界与明确非目标。
+      hints: >-
+        以 README.md、AGENT.md、docs/architecture/system-architecture.md 和已接受 ADR 为入口。
+        覆盖 ISC 触发链、S-SBC 透明桥接、单租户本地部署及信号面、内核、控制面、数据面和横切能力。
+    - title: platform 内核、进程壳与可替换决策接口
+      goal: 解释共享 AS 进程如何启动、加载用例、执行纯决策并接入传输、状态、健康与遥测。
+      hints: >-
+        聚焦 src/platform/src/as_platform 的进程生命周期、bootstrap、decide 决策接口、Transport/StateStore 抽象及依赖方向。
+        说明禁止反向依赖 apps/services/testbed 的规则，以及对应守护测试。
+    - title: 信令业务应用：translation 与 anti-fraud
+      goal: 分别说明两个业务用例的决策模型、SIP 行为、状态使用、配置输入和独立部署单元。
+      hints: >-
+        translation 关注号码翻译、路由和两腿 B2BUA；anti-fraud 关注来电筛查、速率/信誉状态与单腿 608 拒绝。
+        强调应用之间禁止互相导入，应用仅通过 platform 的 decide 等接口接入内核。
+    - title: 控制面服务：config-service 与 console
+      goal: 说明规则版本治理、变更单审批、灰度分发、认证会话、审计和运营界面的职责与接口。
+      hints: >-
+        覆盖 PostgreSQL 持久化、配置包/运行时规则、内部 API、认证与审计，以及 config-service 对 console 的显式单向依赖。
+        控制面服务保持无进程内持久状态；配置治理不是 GitOps。
+    - title: SIP/native 适配、B2BUA 控制与呼叫恢复
+      goal: 追踪 reSIProcate native 扩展、Python SIP 适配器、呼叫控制器、结构化事件和 checkpoint 恢复的端到端路径。
+      hints: >-
+        覆盖 src/platform/native 的 resip_runtime、resip_two_leg、resip_recovery，以及 Python sip/runtime/recovery 模块的桥接。
+        关注 Transport/TLS/mTLS/白名单、dialog 与腿事件、取消/重邀请/更新分支、阻塞回调禁令和恢复边界。
+    - title: 状态存储、配置下发与呼叫轨迹
+      goal: 说明 Redis 运行时状态、PostgreSQL 治理数据、配置版本与运行时覆盖，以及 Call-ID 呼叫轨迹的存储和保留。
+      hints: >-
+        解释 StateStore 抽象、checkpoint/TTL、Sentinel 接线与实际 HA 能力差异，区分开发内存实现与生产外部化目标。
+        覆盖 ConfigBundle、规则加载优先级、trace 开关、默认关闭、保留期边界、清理与隐私要求。
+    - title: 测试分层、契约、仿真与证据边界
+      goal: 说明 unit/contract/integration/e2e/performance 分层、守护测试、模拟对端、真实 socket 压测和证据使用规则。
+      hints: >-
+        区分 tests/ 的断言与结构守护、testbed/ 的契约数据和仪器，以及 testbed/sim-platform 的仿真环境。
+        覆盖 make gate 四步、gate-strict 的 ADR 扫描、workspace 成员规则和 testbed 不作为产品交付物的边界。
+    - title: Helm 交付、可观测性与运行保障
+      goal: 说明生产交付形式、chart 参数与渲染、状态依赖、健康探针、指标告警、缩容保护和 ISSU 排空。
+      hints: >-
+        以 deploy/helm 为生产 chart，deploy/compose 仅开发用途，deploy/kind 与 testbed/sim-platform 属于验证环境。
+        明确 metrics 定义单一来源、当前生产者/scrape/OTLP 接线缺口，以及缩容保护和排空升级不迁移在途呼叫。
+    - title: agent-loop 编排、角色与制品契约
+      goal: 解释 harness/ 的八步 dev-loop、预检、构建验证、归档、critic、retro 及角色派发和人工闸门。
+      hints: >-
+        聚焦 harness/skills、harness/agents、harness/common 的 CLI/schema/reference，以及 execution/ 制品的数据契约。
+        说明 mutating CLI 唯一写入通道、append-only 状态、单写者、critical/major 强制回环、维护者闸门和 IDE 降级模式。
+        harness 不是 uv workspace 成员，不进入产品 make gate 的 ruff/mypy/pytest 扫描面，质量由自身 selftest 守护。
+    - title: 工程治理、需求追溯与版本生命周期
+      goal: 汇总需求到 ADR、设计、契约、代码测试、验收和评审的追溯链，以及版本、依赖、安全和发布约束。
+      hints: >-
+        以 docs/requirements、docs/architecture/adr、docs/acceptance/report.md、docs/plan.md 和 AGENT.md 为依据。
+        覆盖 FEAT-NNN 注册表、特性开关默认值/灰度/移除条件、证据三元组、安全边界与不得静默解决 open item 的规则。
+
+knowledgecard:
+  notes:
+    - text: 知识卡使用中文，按稳定职责而非单个文件拆分。每张卡至少包含定位、关键符号/接口、输入输出、状态与副作用、依赖方向、测试入口、相关 ADR 和已知限制。
+    - text: 优先产出模块边界卡、运行时流程卡、接口/契约卡、状态与恢复卡、配置/环境变量卡、测试与证据卡、部署/运维卡和工程治理卡；避免为每个类或薄包装函数生成卡片。
+    - text: platform 至少覆盖进程壳、纯 decide 决策模型、Transport/StateStore 接口、遥测与健康、SIP 适配和 native 桥接；明确内核不反向依赖业务应用、服务或 testbed。
+    - text: translation 与 anti-fraud 各自独立成卡，描述真实 SIP 行为、决策规则、状态键/TTL、路由与失败分支，不把两者合并成泛化业务逻辑。
+    - text: config-service 与 console 分开成卡；重点描述规则版本/变更单状态机、配置包分发、PostgreSQL schema、认证会话、审计、内部 API 和已声明的单向服务依赖。
+    - text: 为 reSIProcate runtime、two-leg 与 recovery native 模块分别建立桥接卡，记录 Python/C++ 边界、事件结构、回调线程约束、错误码及构建/加载方式，不把 vendored 行为猜测为已实现。
+    - text: 状态卡必须区分 InMemoryStateStore 与 Redis、checkpoint 与恢复、Sentinel 参数接线与已验证 HA、运行时状态与治理状态；明确哪些只是接缝或开发实现。
+    - text: 呼叫轨迹单独成卡，覆盖 Call-ID 关联、PostgreSQL 持久化、默认关闭的显式开关、保留期/清理边界、敏感信息限制及 ADR-0028。
+    - text: 配置卡以源码环境变量读取点为实际入口，记录默认值、优先级、fail-closed 条件、chart 注入来源和仅测试/证据用途变量；不要只复制 chart values。
+    - text: 可观测性卡以 src/platform/src/as_platform/telemetry/metrics.py 为指标定义单一来源，逐项标注生产者、条件启用、导出器、scrape 和告警状态，不把已定义指标写成已有数据。
+    - text: 测试卡区分 pytest marker 与目录轴，列出对应 Makefile 目标、真实 socket 要求、结构守护和证据适用范围；testbed 结果不得表述为运营商现网验收。
+    - text: 部署卡以 deploy/helm 的 values、templates 和 README 为参数权威，记录 fail-closed 校验、Secret/ConfigMap 边界、每用例部署目标与当前单 Deployment 差异，以及排空/缩容保护。
+    - text: harness 为编排域单独建卡，覆盖 dev-loop 步骤、CLI 契约、schema、状态机、锁、归档、角色独立性和维护者闸门；不要把其扫描面和产品质量门禁混为一谈。
+    - text: 工程治理卡记录需求/ADR/设计/契约/测试/验收追溯、FEAT-NNN 单一注册表、版本双轨、安全约束与 open item；引用 ADR 时验证其 accepted 状态。

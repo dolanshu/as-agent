@@ -1,0 +1,13 @@
+schema_version: 1
+module_path: platform_core/tests_and_fixtures/recovery_tests
+title: recovery_tests
+scope:
+    - src/platform/tests/test_d10_process_restart_integration.py
+    - src/platform/tests/test_d10_product_recovery_integration.py
+    - src/platform/tests/test_d10_req_nf1_harness_integration.py
+    - src/platform/tests/test_d10_req_nf1_redis_integration.py
+    - src/platform/tests/test_recovery_coordinator.py
+    - src/platform/tests/test_sip_recovery.py
+source_files: []
+depends_on: []
+related_to: []

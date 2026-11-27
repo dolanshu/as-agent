@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: platform_core/sip_adapter_stack
+title: sip_adapter_stack
+scope:
+    - src/platform/src/as_platform/sip/
+source_files: []
+depends_on: []
+related_to: []

@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: platform_core/decide_model
+title: 纯决策模型（路由规则与 decide 接缝）
+scope:
+    - src/platform/src/as_platform/decision/
+source_files: []
+depends_on: []
+related_to: []

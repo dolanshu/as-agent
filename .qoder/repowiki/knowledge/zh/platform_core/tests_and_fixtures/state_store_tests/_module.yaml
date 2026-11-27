@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: platform_core/tests_and_fixtures/state_store_tests
+title: state_store_tests
+scope:
+    - src/platform/tests/test_state_probe.py
+    - src/platform/tests/test_state_store_contract.py
+    - src/platform/tests/test_redis_sentinel_store.py
+source_files: []
+depends_on: []
+related_to: []

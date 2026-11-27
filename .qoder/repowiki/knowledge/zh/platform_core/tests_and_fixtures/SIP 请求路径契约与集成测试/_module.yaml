@@ -1,0 +1,13 @@
+schema_version: 1
+module_path: platform_core/tests_and_fixtures/sip_req_contract_tests
+title: SIP 请求路径契约与集成测试
+scope:
+    - src/platform/tests/test_req_f4_sdp_identity_integration.py
+    - src/platform/tests/test_req_f6_f7_rule_priority_integration.py
+    - src/platform/tests/test_req_f9_in_dialog_bye_integration.py
+    - src/platform/tests/test_req_s1_whitelist_rejection.py
+    - src/platform/tests/test_req_s3_overlap_integration.py
+    - src/platform/tests/test_req_f11_cancel_race_integration.py
+source_files: []
+depends_on: []
+related_to: []

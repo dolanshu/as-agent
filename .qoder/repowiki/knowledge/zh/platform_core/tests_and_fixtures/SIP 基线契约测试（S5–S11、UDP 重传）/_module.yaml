@@ -1,0 +1,15 @@
+schema_version: 1
+module_path: platform_core/tests_and_fixtures/sip_res_contract_tests
+title: SIP 基线契约测试（S5–S11、UDP 重传）
+scope:
+    - src/platform/tests/test_s10_non_2xx_branch_contract.py
+    - src/platform/tests/test_s11_cancel_race_contract.py
+    - src/platform/tests/test_s5_two_leg_b2bua_contract.py
+    - src/platform/tests/test_s6_request_uri_rewrite_contract.py
+    - src/platform/tests/test_s7a_sdp_pass_through_contract.py
+    - src/platform/tests/test_s8_route_record_route_contract.py
+    - src/platform/tests/test_s9_in_dialog_routing_contract.py
+    - src/platform/tests/test_udp_retransmission_contract.py
+source_files: []
+depends_on: []
+related_to: []

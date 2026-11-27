@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: platform_core/tests_and_fixtures
+title: tests_and_fixtures
+scope:
+    - src/platform/tests/
+source_files: []
+depends_on: []
+related_to: []

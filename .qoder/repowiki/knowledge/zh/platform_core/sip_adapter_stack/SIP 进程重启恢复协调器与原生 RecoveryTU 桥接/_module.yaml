@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: platform_core/sip_adapter_stack/recovery_coordinator
+title: SIP 进程重启恢复协调器与原生 RecoveryTU 桥接
+scope:
+    - src/platform/src/as_platform/sip/recovery.py
+    - src/platform/src/as_platform/sip/recovery_coordinator.py
+    - src/platform/src/as_platform/sip/resip_recovery.py
+source_files: []
+depends_on: []
+related_to: []

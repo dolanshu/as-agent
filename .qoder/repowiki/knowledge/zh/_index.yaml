@@ -1,0 +1,441 @@
+# 知识卡导出索引文件
+schema_version: 1
+locale: zh-CN
+branch: main
+nodes_managed: true
+exported_at: "2026-11-26T23:58:32Z"
+modules:
+    anti_fraud_app:
+        dir_name: anti_fraud_app
+        title: anti_fraud_app
+        scope:
+            - src/apps/anti-fraud/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    config_service:
+        dir_name: config_service
+        title: config_service
+        scope:
+            - src/services/config-service/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    console_service:
+        dir_name: console_service
+        title: console_service
+        scope:
+            - src/services/console/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    deploy_infra:
+        dir_name: deploy_infra
+        title: deploy_infra
+        scope:
+            - deploy/
+            - tools/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    engineering_governance:
+        dir_name: engineering_governance
+        title: engineering_governance
+        scope:
+            - docs/
+            - scripts/
+            - tests/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    harness_orchestration:
+        dir_name: harness_orchestration
+        title: harness_orchestration
+        scope:
+            - harness/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core:
+        dir_name: platform_core
+        title: platform_core
+        scope:
+            - src/platform/
+            - testbed/sim-platform/
+        source_files: []
+        children:
+            - platform_core/call_trace
+            - platform_core/decide_model
+            - platform_core/gating_ops
+            - platform_core/native_bridges
+            - platform_core/runtime_layer
+            - platform_core/sim_platform_deploy
+            - platform_core/sip_adapter_stack
+            - platform_core/state_store
+            - platform_core/telemetry_health
+            - platform_core/tests_and_fixtures
+        depends_on: []
+        related_to: []
+    platform_core/call_trace:
+        dir_name: 呼叫轨迹（Call Trace）内核
+        title: 呼叫轨迹（Call Trace）内核
+        scope:
+            - src/platform/src/as_platform/trace/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/decide_model:
+        dir_name: 纯决策模型（路由规则与 decide 接缝）
+        title: 纯决策模型（路由规则与 decide 接缝）
+        scope:
+            - src/platform/src/as_platform/decision/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/gating_ops:
+        dir_name: 功能开关与缩容守卫决策
+        title: 功能开关与缩容守卫决策
+        scope:
+            - src/platform/src/as_platform/gating/
+            - src/platform/src/as_platform/ops/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/native_bridges:
+        dir_name: native_bridges
+        title: native_bridges
+        scope:
+            - src/platform/native/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/runtime_layer:
+        dir_name: AS 进程运行时层（SIP 监听、检查点与恢复）
+        title: AS 进程运行时层（SIP 监听、检查点与恢复）
+        scope:
+            - src/platform/src/as_platform/runtime/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/sim_platform_deploy:
+        dir_name: sim_platform_deploy
+        title: sim_platform_deploy
+        scope:
+            - testbed/sim-platform/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/sip_adapter_stack:
+        dir_name: sip_adapter_stack
+        title: sip_adapter_stack
+        scope:
+            - src/platform/src/as_platform/sip/
+        source_files: []
+        children:
+            - platform_core/sip_adapter_stack/call_controller
+            - platform_core/sip_adapter_stack/ingress_transport
+            - platform_core/sip_adapter_stack/recovery_coordinator
+            - platform_core/sip_adapter_stack/resip_bridge
+        depends_on: []
+        related_to: []
+    platform_core/sip_adapter_stack/call_controller:
+        dir_name: SIP 适配层与呼叫控制内核
+        title: SIP 适配层与呼叫控制内核
+        scope:
+            - src/platform/src/as_platform/sip/call_controller.py
+            - src/platform/src/as_platform/sip/message.py
+            - src/platform/src/as_platform/sip/adapter.py
+            - src/platform/src/as_platform/sip/metrics_bridge.py
+            - src/platform/src/as_platform/sip/tls_rotation.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/sip_adapter_stack/ingress_transport:
+        dir_name: SIP 入站传输门控与策略接缝
+        title: SIP 入站传输门控与策略接缝
+        scope:
+            - src/platform/src/as_platform/sip/ingress.py
+            - src/platform/src/as_platform/sip/udp_ingress.py
+            - src/platform/src/as_platform/sip/transport.py
+            - src/platform/src/as_platform/sip/udp_retransmit_schedule.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/sip_adapter_stack/recovery_coordinator:
+        dir_name: SIP 进程重启恢复协调器与原生 RecoveryTU 桥接
+        title: SIP 进程重启恢复协调器与原生 RecoveryTU 桥接
+        scope:
+            - src/platform/src/as_platform/sip/recovery.py
+            - src/platform/src/as_platform/sip/recovery_coordinator.py
+            - src/platform/src/as_platform/sip/resip_recovery.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/sip_adapter_stack/resip_bridge:
+        dir_name: reSIProcate Native 运行时桥接
+        title: reSIProcate Native 运行时桥接
+        scope:
+            - src/platform/src/as_platform/sip/resip_runtime.py
+            - src/platform/src/as_platform/sip/resip_runtime_log_contract.py
+            - src/platform/src/as_platform/sip/resip_two_leg.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/state_store:
+        dir_name: 运行时状态存储与会话检查点
+        title: 运行时状态存储与会话检查点
+        scope:
+            - src/platform/src/as_platform/state/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/telemetry_health:
+        dir_name: 遥测与内部 API 契约
+        title: 遥测与内部 API 契约
+        scope:
+            - src/platform/src/as_platform/telemetry/
+            - src/platform/src/as_platform/api/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/tests_and_fixtures:
+        dir_name: tests_and_fixtures
+        title: tests_and_fixtures
+        scope:
+            - src/platform/tests/
+        source_files: []
+        children:
+            - platform_core/tests_and_fixtures/call_controller_tests
+            - platform_core/tests_and_fixtures/call_trace_tests
+            - platform_core/tests_and_fixtures/decision_and_rules_tests
+            - platform_core/tests_and_fixtures/integration_and_misc_tests
+            - platform_core/tests_and_fixtures/observability_tests
+            - platform_core/tests_and_fixtures/recovery_tests
+            - platform_core/tests_and_fixtures/resip_runtime_tests
+            - platform_core/tests_and_fixtures/sip_contract_tests
+            - platform_core/tests_and_fixtures/sip_req_contract_tests
+            - platform_core/tests_and_fixtures/sip_res_contract_tests
+            - platform_core/tests_and_fixtures/state_store_tests
+            - platform_core/tests_and_fixtures/test_infrastructure
+            - platform_core/tests_and_fixtures/transport_tests
+        depends_on: []
+        related_to: []
+    platform_core/tests_and_fixtures/call_controller_tests:
+        dir_name: call_controller_tests
+        title: call_controller_tests
+        scope:
+            - src/platform/tests/test_call_controller.py
+            - src/platform/tests/test_call_controller_recovery.py
+            - src/platform/tests/test_call_checkpoint_owner.py
+            - src/platform/tests/test_call_state_checkpoint.py
+            - src/platform/tests/test_active_calls_source.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/tests_and_fixtures/call_trace_tests:
+        dir_name: call_trace_tests
+        title: call_trace_tests
+        scope:
+            - src/platform/tests/test_call_trace_contract.py
+            - src/platform/tests/test_call_trace_env.py
+            - src/platform/tests/test_call_trace_record.py
+            - src/platform/tests/test_call_trace_retention.py
+            - src/platform/tests/test_call_trace_runtime_seam.py
+            - src/platform/tests/test_call_trace_sink.py
+            - src/platform/tests/test_call_trace_store_integration.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/tests_and_fixtures/decision_and_rules_tests:
+        dir_name: decision_and_rules_tests
+        title: decision_and_rules_tests
+        scope:
+            - src/platform/tests/test_decide.py
+            - src/platform/tests/test_rules.py
+            - src/platform/tests/test_ruleset_loader.py
+            - src/platform/tests/test_gating.py
+            - src/platform/tests/test_gating_overrides.py
+            - src/platform/tests/test_downscale_config.py
+            - src/platform/tests/test_downscale_guard.py
+            - src/platform/tests/test_downscale_guard_on_off.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/tests_and_fixtures/integration_and_misc_tests:
+        dir_name: integration_and_misc_tests
+        title: integration_and_misc_tests
+        scope:
+            - src/platform/tests/test_e15_in_dialog_relay_integration.py
+            - src/platform/tests/test_e16_f5_route_set_integration.py
+            - src/platform/tests/test_m5_verify_strict.py
+            - src/platform/tests/test_m7_forward_two_leg_integration.py
+            - src/platform/tests/test_main_entrypoint.py
+            - src/platform/tests/test_shell.py
+            - src/platform/tests/test_library_independence.py
+            - src/platform/tests/test_api_contract.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/tests_and_fixtures/observability_tests:
+        dir_name: observability_tests
+        title: observability_tests
+        scope:
+            - src/platform/tests/test_telemetry.py
+            - src/platform/tests/test_telemetry_export_integration.py
+            - src/platform/tests/test_metrics.py
+            - src/platform/tests/test_health_server.py
+            - src/platform/tests/test_respond_with_metrics.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/tests_and_fixtures/recovery_tests:
+        dir_name: recovery_tests
+        title: recovery_tests
+        scope:
+            - src/platform/tests/test_d10_process_restart_integration.py
+            - src/platform/tests/test_d10_product_recovery_integration.py
+            - src/platform/tests/test_d10_req_nf1_harness_integration.py
+            - src/platform/tests/test_d10_req_nf1_redis_integration.py
+            - src/platform/tests/test_recovery_coordinator.py
+            - src/platform/tests/test_sip_recovery.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/tests_and_fixtures/resip_runtime_tests:
+        dir_name: resip_runtime_tests
+        title: resip_runtime_tests
+        scope:
+            - src/platform/tests/test_resip_runtime_call_controller.py
+            - src/platform/tests/test_resip_runtime_integration.py
+            - src/platform/tests/test_resip_runtime_log_contract.py
+            - src/platform/tests/test_resip_runtime_tcp_integration.py
+            - src/platform/tests/test_resip_runtime_tls_integration.py
+            - src/platform/tests/test_resip_runtime_tls_policy_integration.py
+            - src/platform/tests/test_resip_two_leg_integration.py
+            - src/platform/tests/test_e1_contract_resip_runtime.py
+            - src/platform/tests/test_e1_contract_resip_runtime_full.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/tests_and_fixtures/sip_contract_tests:
+        dir_name: SIP 适配层契约与消息解析测试
+        title: SIP 适配层契约与消息解析测试
+        scope:
+            - src/platform/tests/test_sip_adapter_seam.py
+            - src/platform/tests/test_sip_message.py
+            - src/platform/tests/test_sip_metrics_bridge.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/tests_and_fixtures/sip_req_contract_tests:
+        dir_name: SIP 请求路径契约与集成测试
+        title: SIP 请求路径契约与集成测试
+        scope:
+            - src/platform/tests/test_req_f4_sdp_identity_integration.py
+            - src/platform/tests/test_req_f6_f7_rule_priority_integration.py
+            - src/platform/tests/test_req_f9_in_dialog_bye_integration.py
+            - src/platform/tests/test_req_s1_whitelist_rejection.py
+            - src/platform/tests/test_req_s3_overlap_integration.py
+            - src/platform/tests/test_req_f11_cancel_race_integration.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/tests_and_fixtures/sip_res_contract_tests:
+        dir_name: SIP 基线契约测试（S5–S11、UDP 重传）
+        title: SIP 基线契约测试（S5–S11、UDP 重传）
+        scope:
+            - src/platform/tests/test_s10_non_2xx_branch_contract.py
+            - src/platform/tests/test_s11_cancel_race_contract.py
+            - src/platform/tests/test_s5_two_leg_b2bua_contract.py
+            - src/platform/tests/test_s6_request_uri_rewrite_contract.py
+            - src/platform/tests/test_s7a_sdp_pass_through_contract.py
+            - src/platform/tests/test_s8_route_record_route_contract.py
+            - src/platform/tests/test_s9_in_dialog_routing_contract.py
+            - src/platform/tests/test_udp_retransmission_contract.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/tests_and_fixtures/state_store_tests:
+        dir_name: state_store_tests
+        title: state_store_tests
+        scope:
+            - src/platform/tests/test_state_probe.py
+            - src/platform/tests/test_state_store_contract.py
+            - src/platform/tests/test_redis_sentinel_store.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/tests_and_fixtures/test_infrastructure:
+        dir_name: test_infrastructure
+        title: test_infrastructure
+        scope:
+            - src/platform/tests/conftest.py
+            - src/platform/tests/native_extensions.py
+            - src/platform/tests/fixtures/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    platform_core/tests_and_fixtures/transport_tests:
+        dir_name: transport_tests
+        title: transport_tests
+        scope:
+            - src/platform/tests/test_transport_ingress.py
+            - src/platform/tests/test_transport_ingress_integration.py
+            - src/platform/tests/test_transport_seam.py
+            - src/platform/tests/test_transport_env.py
+            - src/platform/tests/test_tls_rotation.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    testbed_components:
+        dir_name: testbed_components
+        title: testbed_components
+        scope:
+            - testbed/contracts/
+            - testbed/load/
+            - testbed/probe/
+            - testbed/simulators/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    translation_app:
+        dir_name: translation_app
+        title: translation_app
+        scope:
+            - src/apps/translation/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []

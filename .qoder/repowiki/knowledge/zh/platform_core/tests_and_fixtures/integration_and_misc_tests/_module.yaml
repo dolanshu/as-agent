@@ -1,0 +1,15 @@
+schema_version: 1
+module_path: platform_core/tests_and_fixtures/integration_and_misc_tests
+title: integration_and_misc_tests
+scope:
+    - src/platform/tests/test_e15_in_dialog_relay_integration.py
+    - src/platform/tests/test_e16_f5_route_set_integration.py
+    - src/platform/tests/test_m5_verify_strict.py
+    - src/platform/tests/test_m7_forward_two_leg_integration.py
+    - src/platform/tests/test_main_entrypoint.py
+    - src/platform/tests/test_shell.py
+    - src/platform/tests/test_library_independence.py
+    - src/platform/tests/test_api_contract.py
+source_files: []
+depends_on: []
+related_to: []

@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: platform_core/tests_and_fixtures/test_infrastructure
+title: test_infrastructure
+scope:
+    - src/platform/tests/conftest.py
+    - src/platform/tests/native_extensions.py
+    - src/platform/tests/fixtures/
+source_files: []
+depends_on: []
+related_to: []

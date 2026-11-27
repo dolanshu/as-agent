@@ -1,0 +1,9 @@
+schema_version: 1
+module_path: platform_core
+title: platform_core
+scope:
+    - src/platform/
+    - testbed/sim-platform/
+source_files: []
+depends_on: []
+related_to: []

@@ -1,0 +1,16 @@
+schema_version: 1
+module_path: platform_core/tests_and_fixtures/resip_runtime_tests
+title: resip_runtime_tests
+scope:
+    - src/platform/tests/test_resip_runtime_call_controller.py
+    - src/platform/tests/test_resip_runtime_integration.py
+    - src/platform/tests/test_resip_runtime_log_contract.py
+    - src/platform/tests/test_resip_runtime_tcp_integration.py
+    - src/platform/tests/test_resip_runtime_tls_integration.py
+    - src/platform/tests/test_resip_runtime_tls_policy_integration.py
+    - src/platform/tests/test_resip_two_leg_integration.py
+    - src/platform/tests/test_e1_contract_resip_runtime.py
+    - src/platform/tests/test_e1_contract_resip_runtime_full.py
+source_files: []
+depends_on: []
+related_to: []

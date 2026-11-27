@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: platform_core/native_bridges
+title: native_bridges
+scope:
+    - src/platform/native/
+source_files: []
+depends_on: []
+related_to: []

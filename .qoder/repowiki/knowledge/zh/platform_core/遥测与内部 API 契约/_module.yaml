@@ -1,0 +1,9 @@
+schema_version: 1
+module_path: platform_core/telemetry_health
+title: 遥测与内部 API 契约
+scope:
+    - src/platform/src/as_platform/telemetry/
+    - src/platform/src/as_platform/api/
+source_files: []
+depends_on: []
+related_to: []
