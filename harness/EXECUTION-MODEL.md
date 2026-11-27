@@ -33,8 +33,8 @@ Pilot B（FEAT-002，分支 `feat/feat-002-whitelist-and`）是三层模型的�
 
 换 IDE 或 agent 工具时，只有编排层可变：目标工具能否派发子 agent，决定采用"派发形态"还是"单会话形态"——前者按 `harness/agents/<role>.md` 逐个派发，后者经维护者批准后由单会话顺序扮演并每次切换重读角色定义。制品层与验证层命令一条不变，照抄 [`CLI-REPLAY.md`](CLI-REPLAY.md) 即可执行——这正是三层正交的工程价值：换工具的成本被限制在编排层。
 
-配套注意三点：其一，critic 建议独立会话以保持四角色分离（同会话执行须按 [`RUNBOOK.md`](RUNBOOK.md) §9 F12 显式登记独立性缺口并留白独立复核/签字）；其二，`archive_round.py` 对已存在的 round 以 exit 3 拒绝、无 `--force`（保史），重放同一 feature 必须用新 round 或新 feature，不能覆盖既有快照；其三，目标工具自带的 hooks / model pinning 等治理能力缺失时，如实按 [`RUNBOOK.md`](RUNBOOK.md) §9 局限表登记，不改机制。
+配套注意四点：其一，critic 建议独立会话以保持四角色分离（同会话执行须按 [`RUNBOOK.md`](RUNBOOK.md) §9 F12 显式登记独立性缺口并留白独立复核/签字）；其二，`archive_round.py` 对已存在的 round 以 exit 3 拒绝、无 `--force`（保史），重放同一 feature 必须用新 round 或新 feature，不能覆盖既有快照；其三，目标工具自带的 hooks / model pinning 等治理能力缺失时，如实按 [`RUNBOOK.md`](RUNBOOK.md) §9 局限表登记，不改机制；其四，IDE hook 治理层已部分恢复（2026-11-27 起，Trae/Qoder 项目级双支持，仅 PreToolUse / PostToolUse / SessionStart / Stop 四个事件，单源 [`hooks/README.md`](hooks/README.md)）——两家均无 subagent 生命周期事件，L1 model-pinning 局限不变。
 
 ## 五、与 ntas-ml 的差异（一句话）
 
-与 ntas-ml 同构的是 8 步 dev-loop、HARD-RULE 回环与角色分解；差异只有四点：无模型钉死（`ide_model: unpinned`）、写 subagent 串行（max-parallel 1 单写者纪律）、无 hooks 治理（precheck + prompt 内嵌约束替代）、单仓一体化（替代三仓人工胶水）。
+与 ntas-ml 同构的是 8 步 dev-loop、HARD-RULE 回环与角色分解；差异只有四点：无模型钉死（`ide_model: unpinned`）、写 subagent 串行（max-parallel 1 单写者纪律）、无 hooks 治理（precheck + prompt 内嵌约束替代；2026-11-27 追记：IDE hook 层已部分恢复——Trae/Qoder 项目级 PreToolUse 拦截与 PostToolUse 审计已启用，git pre-commit 仍未装）、单仓一体化（替代三仓人工胶水）。

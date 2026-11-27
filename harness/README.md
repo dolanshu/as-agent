@@ -2,7 +2,7 @@
 
 `harness/` 是本仓的 agent-loop 编排底座：单仓一体化（WHY：吸取 ntas-ml 三仓胶水教训），承载 loop 编排所需的全部资产——领域无关 CLI、制品 schema、参考契约、角色定义、技能（skill）与历史归档。给谁用：编排会话按本文进入工作流；角色 subagent 按 `agents/<role>.md` 与 `skills/<skill>/SKILL.md` 行事；维护者经 RUNBOOK §8 闸门介入。
 
-先例：`scripts/`、`tools/` 同为非成员工具目录。harness/ 不声明 pyproject、不参与 make gate 的 ruff/mypy 成员检查；其质量由三个 harness 自测守护（复跑命令见 [RUNBOOK.md](RUNBOOK.md) §10），产品代码质量由 `make gate` 守护——两个扫描面互不替代。
+先例：`scripts/`、`tools/` 同为非成员工具目录。harness/ 不声明 pyproject、不参与 make gate 的 ruff/mypy 成员检查；其质量由四个 harness 自测守护（复跑命令见 [RUNBOOK.md](RUNBOOK.md) §10），产品代码质量由 `make gate` 守护——两个扫描面互不替代。
 
 ## 一、CLI 工作流顺序图
 
@@ -80,6 +80,7 @@ sdlc-precheck 预检 → dev-loop 8 步 → build-verify 证据 → archive_roun
 | [`common/reference/`](common/reference/) | hard_constraints、loop 闸门 / timing / 终局 summary、dev artifact / anti-patterns、loop_cli_scripts |
 | [`common/schema/`](common/schema/) | 4 个制品 YAML schema（dev-plan / self-review / category / test-plan） |
 | [`common/script/cli/`](common/script/cli/README.md) | 10 个域无关 mutating CLI（速览表见本文第二节；全契约与自测见其 README / SELFTEST） |
+| [`hooks/`](hooks/README.md) | IDE hook 治理层（Trae/Qoder 项目级注册、PreToolUse 拦截、PostToolUse 审计、第四套自测） |
 | [`legacy/`](legacy/README.md) | 原 .trae / .codebuddy 资产归档（只读备查） |
 | [`CLI-REPLAY.md`](CLI-REPLAY.md) | 纯 CLI 模式逐命令重放手册（FEAT-002 蓝本）：三种等价运行形态、逐步四栏命令序列、纯人工模式简化指引与 exit code 对照 |
 | [`EXECUTION-MODEL.md`](EXECUTION-MODEL.md) | 分层执行模型（编排 / 制品 / 验证三层正交）："CLI 模式"术语澄清、Pilot B 精确还原、换 IDE 影响面、与 ntas-ml 差异 |

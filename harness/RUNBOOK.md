@@ -1,8 +1,6 @@
 # RUNBOOK — as-agent-loop harness 操作手册（Phase 5 固化，2026-11-24）
 
-面向编排会话与维护者：从零启动一轮 dev-loop 到归档、审计、复盘回写的完整操作序列。
-本手册**只链接单源、不复述规则正文**：纪律条款以 [`hard_constraints.md`](common/reference/hard_constraints.md)（块 A/B/C/D）为准，制品契约以 [`DATA_CONTRACT.md`](DATA_CONTRACT.md) 与 `common/schema/*.schema.yaml` 为准，步骤细节以 `skills/dev-loop/steps/step-0~7` 为准。
-双试点复盘（缺陷 F1–F13 的出处）：`execution/FEAT-001/round001/retro.md`（main）与 `execution/FEAT-002/round001/retro.md`（feature 分支 `feat/feat-002-whitelist-and`，`git show` 读取）。
+面向编排会话与维护者：从零启动一轮 dev-loop 到归档、审计、复盘回写的完整操作序列。 本手册**只链接单源、不复述规则正文**：纪律条款以 [`hard_constraints.md`](common/reference/hard_constraints.md)（块 A/B/C/D）为准，制品契约以 [`DATA_CONTRACT.md`](DATA_CONTRACT.md) 与 `common/schema/*.schema.yaml` 为准，步骤细节以 `skills/dev-loop/steps/step-0~7` 为准。 双试点复盘（缺陷 F1–F13 的出处）：`execution/FEAT-001/round001/retro.md`（main）与 `execution/FEAT-002/round001/retro.md`（feature 分支 `feat/feat-002-whitelist-and`，`git show` 读取）。
 
 ---
 
@@ -90,9 +88,10 @@ uv run --with pyyaml python harness/common/script/cli/archive_round.py \
 | # | 局限 | 对策 |
 |---|---|---|
 | L1 | **无 model pinning**：所有角色用会话默认模型（IDE model 字段语义不可确证，方案允许放弃；`agents/README.md` §3） | round_meta `ide_model: unpinned` 如实记录；跨轮对比时注明模型不可比 |
-| L2 | **无 hooks 治理**：仓未装 pre-commit hooks，纪律靠守护测试 + 角色条款 + 编排器 trust-but-verify | gate 四步不可变；`--no-verify` 条款保留（将来装 hooks 即生效）；每 writer 交回必核 `git status`/`git diff` |
+| L2 | **无 hooks 治理**：仓未装 pre-commit hooks，纪律靠守护测试 + 角色条款 + 编排器 trust-but-verify（2026-11-27 起**部分解除**：IDE hook 层已启用——Trae/Qoder 项目级 PreToolUse 拦危险命令与 `execution/**/*.yaml` 直写、PostToolUse 审计，单源见 `hooks/README.md`；**git pre-commit hook 仍未安装**，L2 原文所指的该层不变；hooks 可被关闭/漏配，属增强层非安全边界） | gate 四步不可变；`--no-verify` 条款保留（将来装 hooks 即生效）；每 writer 交回必核 `git status`/`git diff` |
 | L3 | **单机 flock**：CLI 锁（`common/file_lock.py`）仅单机有效，NFS/多机无并发保护；锁 sidecar 永不删除（0 字节，gitignored） | 单工作树单写者纪律（块 D）本身就是并发上界；不跨机共享 execution/ 工作树 |
 | L4 | **原生 skill/agent 注册目录未确证**（`agents/README.md` §1） | 显式 Read SKILL.md 降级方案；日后确证注册目录则追加注记，skill 内容无需改动 |
+| L5 | **双 IDE hook 层残余风险**（2026-11-27 登记）：个人 hook 无 fail-closed、项目配置需信任+设置开关、工具名/matcher 随 IDE 升级可能漂移、Trae 无 subagent/SessionEnd 事件 | 脚本内强判 + exit 2 deny；hook 改动与 IDE 升级后必跑 `bash harness/hooks/selftest.sh`；gate/precheck/评审兜底；审计日志当天无新行 = hook 根本没跑（比没有 hook 更糟），按 `hooks/README.md` 排障节处置 |
 | F6 | **IDE 工具边界**：Write 工具禁写 `/tmp`（error 45405）；zsh 不对未加引号变量分词，裸 `$CLI` 拼接调用失败 | scratch 目录放工作区内仓外（如 `/home/shudong/project/<name>-scratch/`）或仓内 gitignored `tmp/`；CLI 调用用 shell 函数包装 / 完整字面路径；长 payload 用 scratch JSON 文件 + `$(cat …)` 传参 |
 | F8 | **doc-only 裁剪无官方 exit 标签**：纯文档 loop 跳过 Step 5 时无标准退出标签 | summary 如实记录替代收敛路径（如 `step-3-converged + doc-deliverable pass`），不伪造 Step 5 裁决；官方 doc-only 模式留作后续批次（见 next-batches 建议） |
 | F10 | **timing 持久化缺口**：`loop_step_timing.md` 规定 bookends 仅存编排器 scratchpad、终局才落 summary——上下文压缩即丢失 | bookend 捕获后**即时 append** 到 gitignored scratch timing 文件（`output/` 或仓外 scratch；视为 scratchpad 的磁盘延伸，非正式制品、不入库、不进 subagent prompt）；压缩恢复后缺失区间用 git commit 时间戳（转 UTC）作代理，summary **逐格标注 proxy**，不伪造实测值 |
@@ -105,8 +104,9 @@ uv run --with pyyaml python harness/common/script/cli/archive_round.py \
 bash harness/common/script/selftest.sh                          # CLI 全链（85 检查）
 bash harness/skills/critic/scripts/selftest_archive_round.sh    # archive_round（34 检查）
 uv run --with pyyaml python harness/skills/dev-loop/scripts/hard_rule_dryrun.py  # HARD-RULE 矩阵（48 检查）
+bash harness/hooks/selftest.sh                                  # hooks 治理层（75 检查，末行 N checks passed, 0 failed）
 ```
 
-- 三者均在仓内 `tmp/` 一次性沙箱运行，不触碰真实 execution/ 树。
+- 四者均在仓内 `tmp/` 一次性沙箱运行，不触碰真实 execution/ 树（hooks 自测的审计/提醒经 `AS_HOOK_LOG_DIR` / `AS_HOOK_REPO_ROOT` 接缝重定向，见 `hooks/README.md`）。
 - harness Python 在 ruff/mypy 扫描面之外（pyproject `extend-exclude`，Phase 1 裁决）；harness 质量由上述自测守护，产品代码质量由 `make gate` 守护——两个扫描面互不替代。
 - 断言依赖旧行为时：同步更新断言并在 commit message 说明（先例：F4 的 `grep --` 防选项误判、F5 的 harness_commit 引号形态兼容）。

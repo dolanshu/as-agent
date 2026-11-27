@@ -72,3 +72,5 @@ agent 一律不代改（hard_constraints 块 B）；以下为合并索引，正�
 ---
 
 Written to disk: 2026-11-24（Phase 5 / 任务板 Task #7）。Status: suggestion index only — not scheduled, not authorized, not started.
+
+> 2026-11-27 追加：hooks/model-pinning 局限的具体化计划见 [2026-11-27-next-batch-hook-pack-plan.md](2026-11-27-next-batch-hook-pack-plan.md)；本清单其余条目不变。
