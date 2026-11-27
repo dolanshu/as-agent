@@ -16,10 +16,23 @@ import time
 AUDIT_PREFIX = "audit-"
 AUDIT_MAX_BYTES = 50 * 1024 * 1024
 AUDIT_MAX_AGE_DAYS = 30
+# WHY(M4, review 2026-11-27): raw-*.json are P0 forensic payloads carrying
+# FULL tool inputs and session text — they must rotate too, with a shorter
+# retention than audit lines (they are never read after same-day debugging).
+RAW_PREFIX = "raw-"
+RAW_MAX_AGE_DAYS = 7
 AUDIT_FIELDS = ("ts", "ide", "event", "session", "tool", "arg_digest", "decision", "rule", "cwd")
+# WHY(M3, review 2026-11-27): the old regex required "=" or ":" right after the
+# key, so the three most common credential shapes leaked: `Authorization:
+# Bearer <tok>` (only "Bearer" was eaten), space-separated `--token <tok>`,
+# and URL userinfo. The optional separator + optional bearer prefix covers the
+# first two; USERINFO_RE covers the third. Over-redaction of prose (e.g.
+# "secret recipe") is an accepted cost — digests are human hints only.
 REDACT_RE = re.compile(
-    r"(?i)(token|password|passwd|secret|authorization|cookie|api[_-]?key|private[_-]?key)\s*[=:]\s*\S+"
+    r"(?i)(token|password|passwd|secret|authorization|cookie|api[_-]?key|private[_-]?key)"
+    r"['\"]?\s*[=:]?\s*(?:bearer\s+)?[^\s'\"]+"
 )
+USERINFO_RE = re.compile(r"(://[^/\s:@]+:)[^@\s]+@")
 
 
 def now_iso():
@@ -104,7 +117,11 @@ def log_dir(root=None):
 def redact(text):
     if not isinstance(text, str):
         text = str(text)
-    return REDACT_RE.sub(r"\1=<redacted>", text)
+    # WHY(M3): userinfo first — otherwise REDACT_RE's case-insensitive key
+    # match (e.g. "secret" inside the password) eats part of the URL tail and
+    # leaves the actual password standing before the marker.
+    out = USERINFO_RE.sub(r"\1<redacted>@", text)
+    return REDACT_RE.sub(r"\1=<redacted>", out)
 
 
 def digest(text, limit=200):
@@ -172,26 +189,34 @@ def emit_deny(rule, message):
 
 
 def rotate_logs(root=None):
-    """Plan §5.3: delete audit-*.jsonl older than 30 days; cap the total at
-    50 MB by deleting oldest first. Only ever touches audit-*.jsonl —
-    raw-*.json are P0 forensic artifacts kept for manual cleanup."""
+    """Plan §5.3 + review M4: delete audit-*.jsonl older than 30 days and
+    raw-*.json older than 7 days (raw payloads carry full tool inputs and
+    session text — they are same-day debugging material, not archives);
+    cap the combined size at 50 MB deleting oldest first."""
     try:
         target = log_dir(root)
         if not os.path.isdir(target):
             return
-        names = [n for n in os.listdir(target) if n.startswith(AUDIT_PREFIX) and n.endswith(".jsonl")]
-        cutoff = time.time() - AUDIT_MAX_AGE_DAYS * 86400
-        for name in names:
+        audit_cutoff = time.time() - AUDIT_MAX_AGE_DAYS * 86400
+        raw_cutoff = time.time() - RAW_MAX_AGE_DAYS * 86400
+        for name in os.listdir(target):
             path = os.path.join(target, name)
+            is_audit = name.startswith(AUDIT_PREFIX) and name.endswith(".jsonl")
+            is_raw = name.startswith(RAW_PREFIX) and name.endswith(".json")
+            if not (is_audit or is_raw):
+                continue
             try:
+                cutoff = audit_cutoff if is_audit else raw_cutoff
                 if os.path.getmtime(path) < cutoff:
                     os.unlink(path)
             except OSError:
                 pass
-        names = [n for n in os.listdir(target) if n.startswith(AUDIT_PREFIX) and n.endswith(".jsonl")]
-        total = 0
         sized = []
-        for name in names:
+        total = 0
+        for name in os.listdir(target):
+            if not ((name.startswith(AUDIT_PREFIX) and name.endswith(".jsonl"))
+                    or (name.startswith(RAW_PREFIX) and name.endswith(".json"))):
+                continue
             path = os.path.join(target, name)
             try:
                 size = os.path.getsize(path)
@@ -210,3 +235,18 @@ def rotate_logs(root=None):
                     pass
     except Exception:
         pass  # WHY: housekeeping is best-effort; it must never block a session.
+
+
+def maybe_rotate(root=None):
+    """WHY(M5, review 2026-11-27): Trae 3.4.25 never fired SessionStart in
+    production (0 audit lines all day), so rotation must not depend on it.
+    Cheap daily-first trigger: when today's audit file does not exist yet,
+    run the rotation once (idempotent; races just duplicate the sweep)."""
+    try:
+        target = log_dir(root)
+        name = AUDIT_PREFIX + datetime.datetime.now().strftime("%Y-%m-%d") + ".jsonl"
+        if os.path.exists(os.path.join(target, name)):
+            return
+        rotate_logs(root)
+    except Exception:
+        pass

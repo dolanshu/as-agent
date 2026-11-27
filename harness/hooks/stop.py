@@ -23,13 +23,22 @@ def _dev_plan_gaps(root):
     exec_root = os.path.join(root, "execution")
     if not os.path.isdir(exec_root):
         return gaps
-    for fid in sorted(os.listdir(exec_root)):
+    try:
+        fids = sorted(os.listdir(exec_root))
+    except OSError:
+        # WHY(S4): a concurrent removal of the tree must not turn the
+        # "always exit 0" Stop hook into a non-zero process exit.
+        return gaps
+    for fid in fids:
         fdir = os.path.join(exec_root, fid)
         if not os.path.isdir(fdir):
             continue
         if not os.path.isdir(os.path.join(fdir, "dev_plan")):
             continue
-        subdirs = [d for d in os.listdir(fdir) if os.path.isdir(os.path.join(fdir, d))]
+        try:
+            subdirs = [d for d in os.listdir(fdir) if os.path.isdir(os.path.join(fdir, d))]
+        except OSError:
+            continue
         if not any(d.startswith("round") for d in subdirs):
             gaps.append(fid)
     return gaps
@@ -76,5 +85,15 @@ def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Non-blocking Stop reminders for as-agent-loop")
     parser.add_argument("--ide", choices=["trae", "qoder"], default="trae")
-    ns = parser.parse_args()
-    sys.exit(main(ns))
+    try:
+        # WHY(M2): usage errors must never exit 2; fail open.
+        ns = parser.parse_known_args()[0]
+    except SystemExit:
+        sys.exit(0)
+    try:
+        # WHY(S4): the module promises "always exit 0" — an unexpected
+        # exception (e.g. concurrent tree removal) must not leak exit 1.
+        rc = main(ns)
+    except Exception:
+        rc = 0
+    sys.exit(rc)

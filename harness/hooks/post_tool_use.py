@@ -7,6 +7,7 @@ itself — so a "deny" here would be a protocol bug.
 """
 
 import argparse
+import json
 import os
 import sys
 
@@ -21,7 +22,14 @@ def _arg_digest(names, tool_input):
         return hookio.first(tool_input, "command", "cmd", "commandLine") or ""
     if names & rules.WRITE_TOOLS:
         # WHY: file content is never logged (plan §5.0 去敏) — path only.
-        return hookio.first(tool_input, "file_path", "filePath", "path", "target_file") or ""
+        p = hookio.first(tool_input, "file_path", "filePath", "path", "target_file")
+        if p:
+            return p
+        # WHY(M7): delete tools carry a list of paths.
+        val = tool_input.get("file_paths")
+        if isinstance(val, list):
+            return " ".join(str(v) for v in val)
+        return ""
     val = tool_input.get("file_paths")
     if isinstance(val, list):
         return " ".join(str(v) for v in val)
@@ -46,10 +54,18 @@ def main(args):
     if not (names & AUDIT_TOOLS):
         return 0  # read-only tools (Read/Glob/Grep/TodoWrite/...) are skipped
     root = hookio.find_repo_root()
+    hookio.maybe_rotate(root)
     cwd = hookio.first(payload, "cwd") or root
     session = hookio.first(payload, "session_id", "sessionId") or ""
     tool = hookio.tool_label(payload)
     tool_input = payload.get("tool_input") or payload.get("toolInput") or {}
+    if isinstance(tool_input, str):
+        # WHY(M6b): string-delivered tool_input must not degrade the digest
+        # to empty silently (same parse-tolerance as pre_tool_use).
+        try:
+            tool_input = json.loads(tool_input)
+        except Exception:
+            tool_input = {}
     if not isinstance(tool_input, dict):
         tool_input = {}
     hookio.audit(
@@ -63,5 +79,9 @@ def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="PostToolUse audit for as-agent-loop")
     parser.add_argument("--ide", choices=["trae", "qoder"], default="trae")
-    ns = parser.parse_args()
+    try:
+        # WHY(M2): usage errors must never exit 2 (deny-all); fail open.
+        ns = parser.parse_known_args()[0]
+    except SystemExit:
+        sys.exit(0)
     sys.exit(main(ns))

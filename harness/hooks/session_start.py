@@ -49,5 +49,9 @@ def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="SessionStart meta + log rotation for as-agent-loop")
     parser.add_argument("--ide", choices=["trae", "qoder"], default="trae")
-    ns = parser.parse_args()
+    try:
+        # WHY(M2): usage errors must never exit 2 (deny-all); fail open.
+        ns = parser.parse_known_args()[0]
+    except SystemExit:
+        sys.exit(0)
     sys.exit(main(ns))
