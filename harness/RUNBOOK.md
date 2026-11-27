@@ -104,9 +104,10 @@ uv run --with pyyaml python harness/common/script/cli/archive_round.py \
 bash harness/common/script/selftest.sh                          # CLI 全链（85 检查）
 bash harness/skills/critic/scripts/selftest_archive_round.sh    # archive_round（34 检查）
 uv run --with pyyaml python harness/skills/dev-loop/scripts/hard_rule_dryrun.py  # HARD-RULE 矩阵（48 检查）
-bash harness/hooks/selftest.sh                                  # hooks 治理层（75 检查，末行 N checks passed, 0 failed）
+bash harness/hooks/selftest.sh                                  # hooks 治理层（146 检查，末行 N checks passed, 0 failed）
 ```
 
 - 四者均在仓内 `tmp/` 一次性沙箱运行，不触碰真实 execution/ 树（hooks 自测的审计/提醒经 `AS_HOOK_LOG_DIR` / `AS_HOOK_REPO_ROOT` 接缝重定向，见 `hooks/README.md`）。
+- `make gate` 的 tally 基线依赖主仓已构建 native 扩展：干净克隆首跑会有 native 用例 skip、计数漂移（评审 A5/S6-A5，2026-11-27 登记）；复现记录值前先构建 native 或在既有环境执行。
 - harness Python 在 ruff/mypy 扫描面之外（pyproject `extend-exclude`，Phase 1 裁决）；harness 质量由上述自测守护，产品代码质量由 `make gate` 守护——两个扫描面互不替代。
 - 断言依赖旧行为时：同步更新断言并在 commit message 说明（先例：F4 的 `grep --` 防选项误判、F5 的 harness_commit 引号形态兼容）。

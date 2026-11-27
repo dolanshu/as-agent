@@ -618,3 +618,17 @@ uv run --with pyyaml python harness/skills/dev-loop/scripts/hard_rule_dryrun.py 
 
 - 实际采用：A-1 R-BASH-006 关闭；A-2 白名单仅 `tmp/`+`output/`，R-BASH-007 关闭；A-3 30 天/50MB；A-4 M1 完成 → 执行了最小集重放；A-5 Qoder extras 未启用；A-6 无绝对路径入仓（P0 实测 cwd=仓根，命令相对路径成立）；A-7 本计划获批即授权（范围 §1.1 三件事）；A-8 新条款 binding。
 - 重放结论摘要（**最小集重放，非完整 8 步，按 §8.4 硬约束③不构成"H1 端到端通过"的唯一证据**）：hook 层开启下 dev-loop 照常收敛——loop 期 PreToolUse deny 0 次、静默失效 0 次、schema 不符 0 次；回环数差异（Plan-Review 1 轮 vs pilot 2 轮；Task-Review 1+1 vs 2+1）全部归因于最小集裁剪与蓝本规格先天吸收了 pilot 的 critical/major 教训；墙钟 ≈16m（实测）未超 pilot 31m34s，主因单任务裁剪非 hook 开销。对照表与三问：`docs/handoff/2026-11-27-feat-002-replay-vs-pilot-b.md`（重放分支）。诚实事件 2 条（审计数字误记 ×2，均 append-only 纠正，教训：审计行数字须当场从命令输出抄录）。
+
+## 13. 修订注记（2026-11-27 评审修复批次，append-only；以上各节为历史执行记录，不回改）
+
+评审记录：`docs/reviews/2026-11-27-h1-hook-pack-trae-review.md`（fix-then-accept）。逐项判断结论：**C1、M1–M5、M6b、M7 全部属实，已修复**；S1/S2/S3/S4/S6-A4 同批顺带修；M6a 维持 HOLD 仅补事实声明。复验实测：`bash harness/hooks/selftest.sh` = **146 passed / 0 failed**（75→146，≥132 验收线）；`make gate` = **1434 passed / 1 skipped / 0 failed**；`precheck --feature-id FEAT-002 --json` = **READY**（S2 清理后 `execution/FEAT-002/` absent）。
+
+- **M2/S7-① `--rule` 口径**：§2.2 表（L74）`--rule bash|write` 与 §6.1"只供 selftest.sh 单测隔离"均为历史文本——实现从未有 `--rule` 参数（按工具名分派），实际注册亦不传；selftest 亦未使用。修复后四入口一律 `parse_known_args` 且 usage error 恒 exit 0（绝不可能 deny-all），照抄旧文本亦无害。以本注记为准。
+- **S7-② §5.0 vs §5.3**：§5.0"解析失败 → 记 `error` 决策并 exit 0"与 §5.3 用例⑤"非法 JSON 不写行"自相矛盾；实现与复验按 **§5.3 + README 降级语义**为准（非法 JSON → exit 0 不写行；命中工具但取不到参数 → `decision=unparsed` 行）。下次执行不得按 §5.0 回改。
+- **R-2/R-7 按实测回写（M5/A2）**：Trae 3.4.25 生产会话 SessionStart 全天零触发——R-2"每会话心跳"判据在本机不成立，A-3/R-7 轮转此前从未实际执行。现轮转挂 SessionStart + 当日首条 Pre/PostToolUse（`hookio.maybe_rotate`），selftest A4/M4/M5b 覆盖；`unparsed`/`error` 审计行区分"hook 跑了但没读到参数"与"根本没跑"（README 排障节 3）。
+- **M6a（HOLD）**：事实声明已落 README 协议实测节首句——"Qoder 配置已注册、运行时未验证"，不得表述为双 IDE 均已实测。
+- **S2/A6 清理留痕（M4）**：main `execution/FEAT-002/` 5 个 `.lock` 与空目录、`harness/hooks/logs/` 28 份 `raw-*.json` 全量 payload 已删除（均 gitignored，仓内零 diff）；`raw-*.json` 纳入轮转（>7 天删），不再是人工清理的长期档案。
+- **S3**：`.trae/hooks.json` 已按 2 空格 pretty-print 提交；README 排障节注明若 IDE 保存时重写为 minified 属 IDE 行为。
+- **S5 留痕**：`harness/RUNBOOK.md` 头部 3 行曾被重排合并为单物理行（超出 §7.4 声明改动面、语义无损）——即"顺带 unwrap 首段"留痕，本节补记以免 D5"只写了该写的地方"不可机检。
+- **A3/A7 归因口径修正**：评审窗口 4 条 PreToolUse deny = 2 条 §9.3 刻意探针 + 1 条 P2 前开发期手工探针（09:01:58Z，R-BASH-001，session=""）+ 1 条误伤（对照表原口径"3 探针+1 误伤"不准，总数不变；更正随重放分支对照表）；评审验证自身另追加 1 条手工探针行（13:12:29Z，session=""，deny 4→5），如实登记，复核按时间窗切片。
+- **S1 回归**：R-BASH-005 收窄为 commit 段内 token 前缀匹配后，上文"③ 误伤记录"所述 message 引用形态已不再触发（selftest B39–B41 防回归）；§12 A-1/A-2/A-5/A-8 缺省维持不变。

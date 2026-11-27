@@ -1,1 +1,53 @@
-{"version":1,"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"python3 harness/hooks/session_start.py --ide trae","timeout":10}]}],"PreToolUse":[{"matcher":".*","hooks":[{"type":"command","command":"python3 harness/hooks/pre_tool_use.py --ide trae","timeout":5}]}],"PostToolUse":[{"matcher":".*","hooks":[{"type":"command","command":"python3 harness/hooks/post_tool_use.py --ide trae","timeout":10}]}],"Stop":[{"matcher":".*","loop_limit":3,"hooks":[{"type":"command","command":"python3 harness/hooks/stop.py --ide trae","timeout":5}]}]}}
+{
+  "version": 1,
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 harness/hooks/session_start.py --ide trae",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 harness/hooks/pre_tool_use.py --ide trae",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 harness/hooks/post_tool_use.py --ide trae",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": ".*",
+        "loop_limit": 3,
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 harness/hooks/stop.py --ide trae",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
