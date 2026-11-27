@@ -14,6 +14,8 @@
 
 **FEAT-002 蓝本常量（示例参数真实值）。** feature-id `FEAT-002`；需求文件 `docs/requirements/prd.md`（REQ-S-1 §4 peer allowlist validation，裁决 D4-02 2026-10-31）；分支 `feat/feat-002-whitelist-and`（自 `main@93aa5ec` 切出，保留不合并）；`loop_base_ref = 93aa5ec`；类目 `adr-and-requirements`（C01，T01/T02）、`transport-semantics`（T03/T04）、`build-and-verify`（T05）；依赖图 T01←T02、T01←T03、T03←T04、{T02,T03,T04}←T05。重放其它 feature 时替换规则：`FEAT-002`→你的已登记 FEAT 编号（`docs/requirements/features.md` 是唯一分配器）、`93aa5ec`→你的 kickoff HEAD、类目/任务名→你的 plan 内容；命令结构不变。
 
+**分层执行模型与 Pilot B 还原见 [`EXECUTION-MODEL.md`](EXECUTION-MODEL.md)：本文"三种等价运行形态"即该文编排层的三种形态，"CLI 模式"的术语澄清与三层正交定义以该文为准。**
+
 ## 1. 逐步手册
 
 每步固定四栏：**目的 / 扮演角色与产出内容 / 精确命令 / 产物路径与验证方式**。步骤编号沿用 dev-loop 8 步（Step 1 Solution 可选，FEAT-002 按裁决 D4-02 方向已定而跳过，重放时若需要见 `steps/step-1-solution.md`）。

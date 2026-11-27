@@ -82,5 +82,6 @@ sdlc-precheck 预检 → dev-loop 8 步 → build-verify 证据 → archive_roun
 | [`common/script/cli/`](common/script/cli/README.md) | 10 个域无关 mutating CLI（速览表见本文第二节；全契约与自测见其 README / SELFTEST） |
 | [`legacy/`](legacy/README.md) | 原 .trae / .codebuddy 资产归档（只读备查） |
 | [`CLI-REPLAY.md`](CLI-REPLAY.md) | 纯 CLI 模式逐命令重放手册（FEAT-002 蓝本）：三种等价运行形态、逐步四栏命令序列、纯人工模式简化指引与 exit code 对照 |
+| [`EXECUTION-MODEL.md`](EXECUTION-MODEL.md) | 分层执行模型（编排 / 制品 / 验证三层正交）："CLI 模式"术语澄清、Pilot B 精确还原、换 IDE 影响面、与 ntas-ml 差异 |
 
 WHY：单仓一体化 harness，吸取 ntas-ml 三仓胶水教训；loop 编排入口为 [`harness/skills/dev-loop`](skills/dev-loop/SKILL.md)，派发对照见 `AGENT.md` §10 修订注记。
