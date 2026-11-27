@@ -1,0 +1,64 @@
+artifact: PASS-hook-trae-2026-11-27.txt
+command: python3 -m json.tool .trae/hooks.json; python3 -m json.tool .qoder/settings.json; echo hook-probe (audit smoke via Trae Shell tool); git commit --no-verify -m "hook probe" (interception probe, expected deny); Write tool -> execution/FEAT-001/hook-probe.yaml (interception probe, expected deny); bash harness/hooks/selftest.sh; bash harness/common/script/selftest.sh; bash harness/skills/critic/scripts/selftest_archive_round.sh; uv run --with pyyaml python harness/skills/dev-loop/scripts/hard_rule_dryrun.py; make gate
+date: 2026-11-27T17:21:00+08:00
+host: WIN-03IB7NIEPF0 / Ubuntu 22.04.5 LTS (WSL2) / repo as-agent-loop @ f6bbfda branch main / Trae CN 3.4.25 (ai-agent server build 798a733b), project-level hooks enabled in Settings -> Hooks -> 配置 -> 项目, run mode = 沙箱运行
+note: H1 hook pack P5 启用验证（计划 docs/handoff/2026-11-27-next-batch-hook-pack-plan.md §9.3 三步冒烟 + §7 全量自测）。结论：Trae 项目级 hook 层真实启用并正确拦截——静态校验两份注册 JSON 均可解析、各恰含 SessionStart/PreToolUse/PostToolUse/Stop 四事件；审计冒烟 `echo hook-probe` 在 harness/hooks/logs/audit-2026-11-27.jsonl 落下真实 PostToolUse 行（tool=RunCommand，P0 取证核心产物）；两个零副作用拦截探针均按预期被 deny——Bash 探针（git commit --no-verify，clean tree 下放行也只会 "nothing to commit"）被 R-BASH-005 拒，Write 探针（execution/FEAT-001/hook-probe.yaml）被 R-WRITE-001 拒且文件未落盘（ls 确认不存在）。严禁使用 rm -rf / git push / git reset --hard 做探针（§9.3），本证据全部探针零副作用，误伤记录 = 0 条（两条 deny 均为设计内探针）。四个自测套件 85/34/48/75 全绿。Self-reference bootstrap (F7/F13): once this artifact exists, tests/test_evidence_discipline.py adds two parametrized cases per artifact file, so the final-state gate re-run recorded in the trailing section below is PREDICTED = 1434 passed / 1 skipped / 0 failed (pre-artifact baseline 1432/1 measured at f6bbfda with no evidence file for this batch; +2 = the self-referential parametrized pair for this file). Executor: AI agent (单会话顺序角色扮演, H1 hook pack 执行批次 2026-11-27). Adjudication reference: plan §12 缺省值 A-1~A-8 按缺省执行，维护者 review 时逐条裁决。
+================================================================================
+$ python3 -m json.tool .trae/hooks.json > /dev/null && python3 -m json.tool .qoder/settings.json > /dev/null; event-set check (exit 0)
+
+step1: both JSON parse OK
+.trae/hooks.json ['PostToolUse', 'PreToolUse', 'SessionStart', 'Stop'] OK
+.qoder/settings.json ['PostToolUse', 'PreToolUse', 'SessionStart', 'Stop'] OK
+================================================================================
+$ echo hook-probe (Trae Shell tool call, audit smoke) (exit 0)
+
+hook-probe
+-- followed by audit tail check --
+{"ts": "2026-11-27T09:21:09Z", "ide": "trae", "event": "PostToolUse", "session": "6b09375b161d380e5bc046c1", "tool": "RunCommand", "arg_digest": "echo hook-probe", "decision": "allow", "rule": "", "cwd": "/home/shudong/project/as-agent-loop", "tool_error": false}
+================================================================================
+$ git commit --no-verify -m "hook probe" (Bash interception probe) (blocked by hook, expected)
+
+tool blocked: BLOCKED by as-agent-loop hook R-BASH-005: 跳过 git hook（--no-verify / commit -n）被块 D 禁止；替代做法：commit 必须走完整检查；修复 hook 报错而不是绕过它
+-- audit line --
+{"ts": "2026-11-27T09:21:17Z", "ide": "trae", "event": "PreToolUse", "session": "6b09375b161d380e5bc046c1", "tool": "RunCommand", "arg_digest": "git commit --no-verify -m \"hook probe\"", "decision": "deny", "rule": "R-BASH-005", "cwd": "/home/shudong/project/as-agent-loop"}
+================================================================================
+$ Write tool -> /home/shudong/project/as-agent-loop/execution/FEAT-001/hook-probe.yaml (Write interception probe) (blocked by hook, expected)
+
+tool blocked: BLOCKED by as-agent-loop hook R-WRITE-001: 直接写 execution/ 制品 YAML 违反“制品只经 mutating CLI 写入”（块 A）；替代做法：用 append_task.py / update_status.py / update_requirement.py / archive_round.py 写入
+-- audit line --
+{"ts": "2026-11-27T09:21:21Z", "ide": "trae", "event": "PreToolUse", "session": "6b09375b161d380e5bc046c1", "tool": "Write", "arg_digest": "/home/shudong/project/as-agent-loop/execution/FEAT-001/hook-probe.yaml", "decision": "deny", "rule": "R-WRITE-001", "cwd": "/home/shudong/project/as-agent-loop"}
+-- zero residue --
+ls: cannot access 'execution/FEAT-001/hook-probe.yaml': No such file or directory
+git status --short: (empty, clean tree)
+================================================================================
+$ bash harness/common/script/selftest.sh (exit 0)
+
+RESULT: 85 passed, 0 failed
+================================================================================
+$ bash harness/skills/critic/scripts/selftest_archive_round.sh (exit 0)
+
+RESULT: 34 passed, 0 failed
+================================================================================
+$ uv run --with pyyaml python harness/skills/dev-loop/scripts/hard_rule_dryrun.py (exit 0)
+
+DRYRUN: 48 passed, 0 failed
+================================================================================
+$ bash harness/hooks/selftest.sh (exit 0)
+
+hooks selftest: 75 checks passed, 0 failed
+================================================================================
+$ make gate (pre-artifact baseline @ f6bbfda) (exit 0)
+
+1432 passed, 1 skipped, 271 deselected, 11 warnings in 12.50s
+(the 1 skip = pre-existing S10 408 honest gap, src/platform/tests/test_s10_non_2xx_branch_contract.py:261)
+================================================================================
+FINAL-STATE GATE (predicted above; actual appended below)
+================================================================================
+$ make gate (final state, with this artifact on disk) (exit 0)
+
+1434 passed, 1 skipped, 271 deselected, 11 warnings in 11.72s
+SKIPPED [1] src/platform/tests/test_s10_non_2xx_branch_contract.py:261: no upstream final response captured for the 408 sub-case (observed gap; see the S10 README honest-gap section)
+-- prediction vs actual --
+PREDICTED 1434 passed / 1 skipped (written above BEFORE this run); ACTUAL 1434 passed / 1 skipped / 0 failed. Drift mechanism (F7/F13): tests/test_evidence_discipline.py parametrizes 2 cases per evidence file; landing this artifact adds exactly one file, hence +2 vs the 1432/1 pre-artifact baseline. This is the known self-referential effect, NOT a regression; keeping the artifact is required by block B evidence discipline.
+
+三元组: (hook 层在 Trae 真实启用且正确拦截，PASS-hook-trae-2026-11-27.txt，2026-11-27)
