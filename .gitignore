@@ -87,3 +87,13 @@ execution/**/conversations/
 # `git rm --cached`, history preserved). Scoped to execution/ ONLY — the
 # repo-root `uv.lock` is a REAL dependency lockfile and stays tracked.
 execution/**/*.lock
+
+# WHY (2026-11-27, H1 hook pack): hook runtime audit logs are machine-local and
+# regenerable; they carry command digests, not artifacts — never commit them.
+harness/hooks/logs/
+
+# WHY (2026-11-27, H1 hook pack): Qoder documents .qoder/settings.local.json as
+# a gitignored personal override (machine-specific paths / temporary disabling).
+# .qoder/settings.json stays TRACKED (team-shared registration); the rest of
+# .qoder/ (repowiki knowledge) is already tracked and must NOT be ignored.
+.qoder/settings.local.json
