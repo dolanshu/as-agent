@@ -586,3 +586,35 @@ uv run --with pyyaml python harness/skills/dev-loop/scripts/hard_rule_dryrun.py 
 | **未证实 5** | Qoder 企业级 hook 下发行为 | 与本仓个人场景无关，不配置 |
 | **未证实 6** | `$CLAUDE_PROJECT_DIR` 在 Trae 会话内是否存在 | 执行时先查；查不到走 A-6 缺省 |
 | **未证实 7** | Qoder 三层 settings 中 `.local` 层的覆写/合并细节（是覆盖还是叠加） | 官方页明确"三者合并执行"；**覆写是否生效执行时先查官方文档确认**，查不到则不依赖 `.local` 做软停（改用 IDE 开关） |
+
+## 执行记录（2026-11-27）
+
+按 §11.3 追加（append-only 单独 commit；`git log -p` 本文件只有新增行）。执行环境：Trae CN 3.4.25 项目级 hook 开启（§9.3 三步冒烟全过，P5 证据）。
+
+**① 各阶段 commit hash**
+
+| 阶段 | commit | 说明 |
+|---|---|---|
+| P0 取证 | （无单独 commit，按计划） | 原始 payload 落 `harness/hooks/logs/`（gitignored），结论写进 P1 的 `harness/hooks/README.md` |
+| P1+P3 核心脚本+自测 | `249d18b` | lib + 4 入口 + selftest.sh（43+ checks）+ README.md；`py_compile` 全过 |
+| P2 配置注册 | `50e5e44` | `.trae/hooks.json` + `.qoder/settings.json` + `.gitignore` 2 条 |
+| P4 文档同步 | `f6bbfda` | 五处：hard_constraints 块 D / RUNBOOK L2+L5+§10 / EXECUTION-MODEL §4/§5 / harness/README 文档地图 / next-batches 追加行 |
+| P5 启用验证 | `04a7d88` | 证据 `docs/acceptance/artifacts/hook-pack/2026-11-27/PASS-hook-trae-2026-11-27.txt`（§9.3 三步冒烟全过） |
+| M1（维护者） | `a6810da` | features.md 登记 FEAT-002（precheck READY 达成） |
+| P6 最小集重放 | `4aab5ec`…`0f221bc`（11 commits，分支 `feat/feat-002-replay-2026-11-27`，**不合入**） | plan→plan-review→implement→task-review→fix→evidence(6 PASS)→archive round002→self_critic(F12)→retro→对照表 |
+
+**② gate 与 selftest 最终计数**
+
+- main `make gate` = **1434 passed / 1 skipped / 0 failed**（271 deselected；P5 证据文件落盘后 +2 自指，机理见证据文件）。
+- 重放分支 `make gate` = **1471 / 1 / 0**（1434 + 25 新单测 + 6 证据文件×2；预测与实测全等，见 `PASS-feat002-replay-gate-2026-11-27.txt`）；`make gate-strict` clean。
+- 四套自测：**85 / 34 / 48 / 75**（hooks 第四套，含双 IDE 用例）。
+
+**③ 误伤 / 临停记录**
+
+- 误伤 **1 条**（边缘案例，判定权归维护者）：P5 收尾时，commit message 正文引用了探针命令字面量，被 R-BASH-005 按子串级全行匹配拒绝（R-BASH-005 对 `--no-verify` 做全行扫描，无法区分"执行"与"引用"）；改写 message 措辞后通过。三要素已记录；未放宽规则（按 §9.4，改规则须维护者裁决）。P6 重放 loop 期间误伤 **0 条**。
+- 临停：**0 次**（hooks 开关全程开启）。
+
+**④ §12 缺省值（实际采用）与重放结论摘要**
+
+- 实际采用：A-1 R-BASH-006 关闭；A-2 白名单仅 `tmp/`+`output/`，R-BASH-007 关闭；A-3 30 天/50MB；A-4 M1 完成 → 执行了最小集重放；A-5 Qoder extras 未启用；A-6 无绝对路径入仓（P0 实测 cwd=仓根，命令相对路径成立）；A-7 本计划获批即授权（范围 §1.1 三件事）；A-8 新条款 binding。
+- 重放结论摘要（**最小集重放，非完整 8 步，按 §8.4 硬约束③不构成"H1 端到端通过"的唯一证据**）：hook 层开启下 dev-loop 照常收敛——loop 期 PreToolUse deny 0 次、静默失效 0 次、schema 不符 0 次；回环数差异（Plan-Review 1 轮 vs pilot 2 轮；Task-Review 1+1 vs 2+1）全部归因于最小集裁剪与蓝本规格先天吸收了 pilot 的 critical/major 教训；墙钟 ≈16m（实测）未超 pilot 31m34s，主因单任务裁剪非 hook 开销。对照表与三问：`docs/handoff/2026-11-27-feat-002-replay-vs-pilot-b.md`（重放分支）。诚实事件 2 条（审计数字误记 ×2，均 append-only 纠正，教训：审计行数字须当场从命令输出抄录）。
