@@ -27,6 +27,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 | Feature ID | REQ | Title | Direction | Status | Notes |
 |---|---|---|---|---|---|
 | FEAT-001 | [REQ-NF-19](req-nf-19-zero-loss-rolling-upgrade.md) | Zero-call-loss rolling upgrade (drain + instance stickiness) | candidates ① process-level drain + ③ instance stickiness (maintainer adjudication 2026-11-03) | adjudicated — carried ADR (planned ADR-0032) not yet drafted; implementation not started | source: `../next-release-v1.1-plan.md` §3-8; status index: `../handoff/2026-10-30-remaining-work-master-list.md` §1 E17 |
+| FEAT-002 | [REQ-S-1](prd.md) | Peer allowlist match semantics OR→AND (`authorize_peer` tightening, D4-02) | tightening accepted (maintainer adjudication 2026-10-31, all at suggested values) | in implementation — Pilot B full-chain pilot 2026-11-24 lives on branch `feat/feat-002-whitelist-and`; NOT merged, merge / `landed` adjudication pending maintainer | registration added to main under explicit maintainer authorisation (task-board Task #18) to satisfy the `sdlc-precheck` M1 precondition; implementation + carried ADR-0033 (draft) remain on the branch; adjudication: `../handoff/2026-10-30-remaining-work-master-list.md` §4.1 item 3; source: `../next-release-v1.1-plan.md` §5-10 |
 
 ## Adding a feature
 
